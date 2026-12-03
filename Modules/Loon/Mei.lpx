@@ -624,9 +624,9 @@ DOMAIN, ads-video-qc.xhscdn.com, REJECT
 DOMAIN, t-ads.xiaohongshu.com, REJECT
 AND, ((PROTOCOL, QUIC), (OR, ((DOMAIN-SUFFIX, xiaohongshu.com), (DOMAIN-SUFFIX, rnote.com)))), REJECT
 # UnionPayCloudPay
-DOMAIN,ads.95516.com,REJECT
-DOMAIN,switch.cup.com.cn,REJECT
-DOMAIN,tysdk.95516.com,REJECT
+DOMAIN, ads.95516.com, REJECT
+DOMAIN, switch.cup.com.cn, REJECT
+DOMAIN, tysdk.95516.com, REJECT
 # ChinaMobile
 DOMAIN-SUFFIX, cmicapm.com, REJECT
 DOMAIN-SUFFIX, dc.cmicapm.com, REJECT
@@ -760,6 +760,8 @@ IP-CIDR6,2405:1480:3000:303b::303b/128,REJECT,no-resolve
 IP-CIDR6,2405:1480:1000:3::1e/128,REJECT,no-resolve
 IP-CIDR6,2405:1480:1000:4::15/128,REJECT,no-resolve
 IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT,no-resolve
+# qunar_ad
+DOMAIN, qde.qunar.com, REJECT
 # smzdm
 DOMAIN, adx-api.zdmimg.com, REJECT
 # YouTube_Ad
@@ -1837,7 +1839,7 @@ response if ${url} ~= /^https?:\/\/assistify\.meituan\.com\/assistant\/getAppCli
 response if ${url} ~= /^https?:\/\/mop\.meituan\.com\/mop\/entry\/shoppingCartEntry/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js") with tag="MT", timeout=60, requires_body=true
 response if ${url} ~= /^https?:\/\/mop\.meituan\.com\/api\/entryModule\/startupPicture/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js") with tag="MT", timeout=60, requires_body=true
 # qunar_ad
-response if ${url} ~= /^https:\/\/slugger\.qunar\.com\/slugger-proxy\?(?:[^#]*&)?qrt=(?:p_homeRecommend|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList)(?:&[^#]*)?$/ && ${request.method} == "POST" && ${response.status} == 200 then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js") with tag="去哪儿旅行去广告", timeout=10, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https:\/\/slugger\.qunar\.com\/slugger-proxy\?(?:[^#]*&)?qrt=(?:p_homeRecommend|p_homeSwitch_migration|qpub_animateSloganView|p_secondScreen_cards|pp_gw_u_myMainCard|pp_gw_u_myHeadInfo|suggestion_operation_app|innovation_popular_recommend|innovation_rankinglist_head|innovation_single_rankinglist|content_api_common_desert_damo_getPostList|content_api_common_feed_open_postList|content_flight_common_getFeedFallbackResult|f_flight_homecard_sort_item|f_flight_home_head|f_flight_home_marketing|f_flight_home_carousel|f_flight_homecard_secondFloor)(?:&[^#]*)?$/ && ${request.method} == "POST" && ${response.status} == 200 then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ccyykk666/qunar_ad/ccyykk666_qunar_ad_filter.js") with tag="去哪儿旅行去广告", timeout=10, requires_body=true, binary_body_mode=true
 # YouTube_Ad
 request if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/player\/ad_break(?:\?.*)?$/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/TomCatXue/YouTube_Ad/TomCatXue_youtube_request.js") with tag="[YouTube]广告切片拦截", requires_body=true, binary_body_mode=true
 request if ${url} ~= /^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback(?:\?.*)?$/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/TomCatXue/YouTube_Ad/TomCatXue_youtube_request.js") with tag="[YouTube]初始化播放请求", requires_body=true, binary_body_mode=true
