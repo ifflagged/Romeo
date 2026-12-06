@@ -1204,6 +1204,7 @@ response if ${url} ~= /^https?:\/\/ams-cdn\.cdtft\.cn\/prod\/tft-ams/i then resp
 request if ${url} ~= /^https:\/\/g\.alicdn\.com\/mtb\/icart\/1\.255\.0\/weex\/cart\.v2[01]\.wlm(?:\?.*)?$/i then redirect(302, "https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/gholts/taobao-clean/g_cart.js")
 request if ${url} ~= /^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.wireless\.home\.splash\.awesome\.get\//i then reject(200)
 ^https:\/\/(?:poplayer\.template\.alibaba\.com\/popcdn\/2\/config\.json|g\.alicdn\.com\/(?:mtb\/icart\/1\.255\.0\/weex\/cart\.(?:v2[01]\.wlm|js)|code\/npm\/@ali\/pegasus-project-dragon-stable\/[\d.]+\/js\/p_poplayer-index\.js|bsop-static\/sufei-punish\/[\d.]+\/build\/punishpage\.min\.js))(?:\?|$) header-del If-Modified-Since
+^https:\/\/(?:poplayer\.template\.alibaba\.com\/popcdn\/2\/config\.json|g\.alicdn\.com\/(?:mtb\/icart\/1\.255\.0\/weex\/cart\.(?:v2[01]\.wlm|js)|code\/npm\/@ali\/pegasus-project-dragon-stable\/[\d.]+\/js\/p_poplayer-index\.js|bsop-static\/sufei-punish\/[\d.]+\/build\/punishpage\.min\.js))(?:\?|$) header-del If-None-Match
 response if ${url} ~= /^https:\/\/(?:poplayer\.template\.alibaba\.com\/popcdn\/2\/config\.json|g\.alicdn\.com\/(?:mtb\/icart\/1\.255\.0\/weex\/cart\.(?:v2[01]\.wlm|js)|code\/npm\/@ali\/pegasus-project-dragon-stable\/[\d.]+\/js\/p_poplayer-index\.js|bsop-static\/sufei-punish\/[\d.]+\/build\/punishpage\.min\.js))(?:\?|$)/i then response.header.del("Cache-Control")
 response if ${url} ~= /^https:\/\/(?:poplayer\.template\.alibaba\.com\/popcdn\/2\/config\.json|g\.alicdn\.com\/(?:mtb\/icart\/1\.255\.0\/weex\/cart\.(?:v2[01]\.wlm|js)|code\/npm\/@ali\/pegasus-project-dragon-stable\/[\d.]+\/js\/p_poplayer-index\.js|bsop-static\/sufei-punish\/[\d.]+\/build\/punishpage\.min\.js))(?:\?|$)/i then response.header.add("Cache-Control", "no-store")
 # Taopiaopiao_remove_ads
@@ -1597,7 +1598,11 @@ request if ${url} ~= /^https?:\/\/fuss10\.elemecdn\.com\/.+\/w\/(?:640|750|1080|
 request if ${url} ~= /^https?:\/\/(?:nr-op|cube)\.elemecdn\.com\/[\w\/-]+\.(?:jpeg|jpg|png)\?x-oss-process=image\/resize,m_fill,w_(?:1\d{3}|6\d{2}|750),h_(?:1[2-9]\d{2}|2\d{3}|8\d{2})(?:\/|\/format,webp\/|$)/i then reject(200)
 request if ${url} ~= /^https?:\/\/cube\.elemecdn\.com\/\w\/\w{2}\/\w+mp4\.mp4\?/i then reject(200)
 ^https?:\/\/alsc-config\.ele\.me\/api\/config\/app\/route header-del if-none-match
+^https?:\/\/alsc-config\.ele\.me\/api\/config\/app\/route header-del If-None-Match
 ^https?:\/\/ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json header-del if-none-match
+^https?:\/\/ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json header-del If-None-Match
+^https?:\/\/ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json header-del if-modified-since
+^https?:\/\/ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json header-del If-Modified-Since
 ^https?:\/\/fuss10\.elemecdn\.com\/.+?\.mp4(?:\?|$) mock-response-body data-type=tiny-gif status-code=200
 response if ${url} ~= /^https?:\/\/poplayer\.template\.alibaba\.com\/\w+\.json(?:\?|$)/i then response.body.mock("text", "{}", 200)
 response if ${url} ~= /^https?:\/\/(?:[\w-]+\.)?ele\.me\/gw\/mtop\.alsc\.eleme\.bootup\.screen\.data\.get\//i then response.body.mock("text", "{\"data\":{\"code\":0,\"data\":{\"fields\":{\"cacheStrategy\":1,\"items\":[],\"ext\":{},\"content\":{\"compareThresholdValue\":0}},\"items\":[]},\"message\":\"SUCCESS\"},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"}", 200)
