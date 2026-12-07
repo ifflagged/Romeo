@@ -5,9 +5,9 @@
 
 [Argument]
 # JDPure
-顶栏保留特价=input,"1",tag=1=首页顶栏保留「特价」（默认），0=去掉，就没有特价页, desc=1=首页顶栏保留「特价」（默认），0=去掉，就没有特价页
-顶栏保留新品=input,"0",tag=1=首页顶栏加上「新品」，0=不要（默认）, desc=1=首页顶栏加上「新品」，0=不要（默认）
-我的保留钱包=input,"0",tag=1=京东和京东外卖「我的」页保留钱包栏（白条 / 金条 / 银行卡 / 钱包），0=去掉（默认）, desc=1=京东和京东外卖「我的」页保留钱包栏（白条 / 金条 / 银行卡 / 钱包），0=去掉（默认）
+top_keep_tejia = switch,true,tag=首页顶栏保留「特价」,desc=关闭后移除首页顶栏「特价」标签页（京东「我的 → 设置 → 去广告设置」里保存的设置优先）
+top_keep_new = switch,false,tag=首页顶栏保留「新品」,desc=开启后在首页顶栏加上「新品」标签页
+keep_wallet = switch,false,tag=「我的」页保留钱包,desc=开启后保留京东与京东外卖「我的」页钱包栏（白条 / 金条 / 银行卡 / 钱包）
 # WeChat
 UnblockURLinWeChat_script = switch, true, false, tag = 微信外部链接解锁, desc = 解锁微信外部链接访问限制，跳过中间界面。
 # RedNote
@@ -398,10 +398,8 @@ DOMAIN, babel-statistics-android.d.meituan.net, REJECT
 DOMAIN, maplocatesdksnapshot.d.meituan.net, REJECT
 DOMAIN, metrics-picture.d.meituan.net, REJECT
 DOMAIN, route-stats.d.meituan.net, REJECT
-DOMAIN, dsp-x.jd.com, REJECT
 DOMAIN, im-x.jd.com, REJECT
 DOMAIN, xlog.jd.com, REJECT
-DOMAIN, janapi.jd.com, REJECT
 DOMAIN-SUFFIX, toponadss.com, REJECT
 DOMAIN-SUFFIX, toponad.com, REJECT
 DOMAIN-SUFFIX, motowoo.com, REJECT
@@ -544,34 +542,30 @@ DOMAIN-SUFFIX, v.smtcdns.com, REJECT
 DOMAIN,sensors.umetrip.com.cn,REJECT
 DOMAIN,analytics.umetrip.com,REJECT
 # JDPure
-AND,((DOMAIN,api.m.jd.com,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
-AND,((DOMAIN,beta-api.m.jd.com,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
-AND,((DOMAIN-SUFFIX,jd.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
-AND,((DOMAIN-SUFFIX,jddj.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
-AND,((DOMAIN-SUFFIX,360buyimg.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
-AND,((DOMAIN-SUFFIX,360buy.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
-AND,((DOMAIN-SUFFIX,3.cn,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
-AND,((DOMAIN-SUFFIX,jdcloud.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
-DOMAIN,dns.jd.com,REJECT-NO-DROP
-DOMAIN,httpdns.jdcloud.com,REJECT-NO-DROP
-IP-CIDR,101.124.19.122/32,REJECT-NO-DROP,no-resolve
-IP-CIDR,103.224.222.208/32,REJECT-NO-DROP,no-resolve
-IP-CIDR,106.39.206.21/32,REJECT-NO-DROP,no-resolve
-IP-CIDR,106.39.206.25/32,REJECT-NO-DROP,no-resolve
-IP-CIDR,106.39.206.70/32,REJECT-NO-DROP,no-resolve
-IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
-URL-REGEX,"^https?:\/\/dns\.jd\.com\/",REJECT-NO-DROP
-DOMAIN-SUFFIX,jddebug.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,jzt.jd.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,img-x.jd.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,c-nfa.jd.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,cm.jd.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,ad.3.cn,REJECT-NO-DROP
-DOMAIN-SUFFIX,bdsp.x.jd.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,bdsp-x.jd.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,dsp-x.jd.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,jd.c-ptsp.com.cn,REJECT-NO-DROP
-DOMAIN-SUFFIX,janapi.jd.com,REJECT-NO-DROP
+AND,((DOMAIN,api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+AND,((DOMAIN,beta-api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+AND,((DOMAIN-SUFFIX,jd.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-SUFFIX,jddj.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-SUFFIX,360buyimg.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-SUFFIX,360buy.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-SUFFIX,3.cn),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-SUFFIX,jdcloud.com),(PROTOCOL,QUIC)),REJECT
+DOMAIN,httpdns.jdcloud.com,REJECT
+IP-CIDR,106.39.206.21/32,REJECT,no-resolve
+IP-CIDR,106.39.206.25/32,REJECT,no-resolve
+IP-CIDR,106.39.206.70/32,REJECT,no-resolve
+URL-REGEX,^https?:\/\/dns\.jd\.com\/,REJECT
+DOMAIN-SUFFIX,jddebug.com,REJECT
+DOMAIN-SUFFIX,jzt.jd.com,REJECT
+DOMAIN-SUFFIX,img-x.jd.com,REJECT
+DOMAIN-SUFFIX,c-nfa.jd.com,REJECT
+DOMAIN-SUFFIX,cm.jd.com,REJECT
+DOMAIN-SUFFIX,ad.3.cn,REJECT
+DOMAIN-SUFFIX,bdsp.x.jd.com,REJECT
+DOMAIN-SUFFIX,bdsp-x.jd.com,REJECT
+DOMAIN-SUFFIX,dsp-x.jd.com,REJECT
+DOMAIN-SUFFIX,jd.c-ptsp.com.cn,REJECT
+DOMAIN-SUFFIX,janapi.jd.com,REJECT
 DOMAIN-SUFFIX,jd.com,DIRECT
 DOMAIN-SUFFIX,jddj.com,DIRECT
 DOMAIN-SUFFIX,360buyimg.com,DIRECT
@@ -760,12 +754,11 @@ DOMAIN-SUFFIX,aliapp.org,DIRECT
 DOMAIN-SUFFIX,alibabachengdun.com,DIRECT
 DOMAIN-SUFFIX,alipay.com,DIRECT
 DOMAIN-SUFFIX,alipayobjects.com,DIRECT
-# fliggy-App
-DOMAIN,o.alicdn.com,REJECT
-DOMAIN,pigeon.alicdn.com,REJECT
-DOMAIN,ad-track.fliggy.com,REJECT
-IP-CIDR,59.82.113.8/32,REJECT,no-resolve
-IP-CIDR,203.119.238.25/32,REJECT,no-resolve
+# Fliggy
+DOMAIN-SUFFIX,h-adashx.ut.fliggy.com,REJECT
+DOMAIN-SUFFIX,wgo.mmstat.com,REJECT
+DOMAIN-SUFFIX,log.mmstat.com,REJECT
+DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT
 # MT
 DOMAIN,shark-mt.meituan.com,REJECT
 DOMAIN,shark-default.meituan.com,REJECT
@@ -1204,25 +1197,14 @@ response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/smartui\/near_recommend\?/i
 ^https?:\/\/(discardrp|startup)\.umetrip\.com\/gateway\/api\/umetrip\/native - reject
 ^https?:\/\/oss\.umetrip\.com\/fs\/advert\/polite - reject-dict
 # JDPure
-^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/ header-del j-e-c
-^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/ header-del J-E-C
-^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/ header-del j-e-h
-^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/ header-del J-E-H
-^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/ header-del available-dictionary
-^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/ header-del Available-Dictionary
-response if ${url} ~= /^https?:\/\/sh\.jd\.com\/j\//i then response.body.mock("text", "{\"code\":\"0\",\"state\":\"1\"}", 200)
-response if ${url} ~= /^https?:\/\/ccc-x\.jd\.com\/dsp\//i then response.body.mock("text", "{\"state\":\"1\"}", 200)
-response if ${url} ~= /^https?:\/\/(?:mars\.jd\.com\/log\/|uranus\.jd\.com\/log\/|saturn\.jd\.com\/log\/|perf(?:-lite)?\.m\.jd\.com\/app_monitor\/|ex\.m\.jd\.com\/exception_monitor\/|cactus\.jd\.com\/behavior_report|h5speed\.m\.jd\.com\/(?:v\d+|event)\/|cltm\.jd\.com\/event\/|anti-sdk-report\.m\.jd\.com\/|dsap\.jd\.com\/api\/v\d+\/websdk\/report|mllog\.jd\.com\/|policy\.jd\.com\/m\/log\/|sgm-w\.jd\.com\/h5|talos-transfer\.jd\.com\/upload)/i then response.body.mock("text", "{\"code\":0,\"c\":\"0\",\"errCode\":\"0\"}", 200)
-response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=cfc_traces(?:&|$)/i then response.body.mock("text", "{\"result\":\"请求成功\",\"resultCode\":\"1\"}", 200)
-response if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/mall\/active\/3LdUeBmbQLYm1FK7rnv7E2tLuNLS\//i then response.body.mock("text", "", 200)
-response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*)(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"subCode\":\"0\",\"isShow\":\"0\",\"msg\":\"success\",\"result\":{},\"success\":true}", 200)
-response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=cornerCarousel(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"bizCode\":\"0\",\"message\":\"success\",\"data\":{\"cornerInfoList\":[]}}", 200)
-response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=getBubbleInfo(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"result\":[]}", 200)
-response if ${url} ~= /^https?:\/\/storage\.360buyimg\.com\/jdpure\/blank\.png/i then response.body.mock("png", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg==", 200, true)
-response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=searchBoxWord(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"data\":[],\"list\":[]}", 200)
-response if ${url} ~= /^https?:\/\/color\.jddj\.com\/client\.action\?(?:.*&)?functionId=search_recommendRanking(?:&|$)/i then response.body.mock("text", "{\"code\":\"0\",\"result\":[]}", 200)
-response if ${url} ~= /^https?:\/\/storage\.jd\.com\/appcms\/\d+homeLabel\w*\.json/i then response.body.mock("text", "{}", 200)
-response if ${url} ~= /^https?:\/\/storage\.360buyimg\.com\/appcartsoa\/(?:client\/cart_egg_entry|datataro)\.json/i then response.body.mock("text", "{}", 200)
+^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/ header-del j-e-c J-E-C j-e-h J-E-H available-dictionary Available-Dictionary
+^https?:\/\/pro\.m\.jd\.com\/mall\/active\/3LdUeBmbQLYm1FK7rnv7E2tLuNLS\/ reject-200
+^https?:\/\/storage\.360buyimg\.com\/jdpure\/blank\.png reject-img
+^https?:\/\/storage\.jd\.com\/appcms\/\d+homeLabel\w*\.json reject-dict
+^https?:\/\/storage\.360buyimg\.com\/appcartsoa\/(?:client\/cart_egg_entry|datataro)\.json reject-dict
+^https?:\/\/sh\.jd\.com\/j\/ reject-dict
+^https?:\/\/ccc-x\.jd\.com\/dsp\/ reject-dict
+^https?:\/\/(?:mars\.jd\.com\/log\/|uranus\.jd\.com\/log\/|saturn\.jd\.com\/log\/|perf(?:-lite)?\.m\.jd\.com\/app_monitor\/|ex\.m\.jd\.com\/exception_monitor\/|cactus\.jd\.com\/behavior_report|h5speed\.m\.jd\.com\/(?:v\d+|event)\/|cltm\.jd\.com\/event\/|anti-sdk-report\.m\.jd\.com\/|dsap\.jd\.com\/api\/v\d+\/websdk\/report|mllog\.jd\.com\/|policy\.jd\.com\/m\/log\/|sgm-w\.jd\.com\/h5|talos-transfer\.jd\.com\/upload) reject-dict
 # PinDuoDuo
 request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aristotle\/unrated_order_for_unreceived_tab\?/i then reject_dict(200)
 request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aristotle\/query_order_list_tabs_element\?/i then reject_dict(200)
@@ -1640,18 +1622,37 @@ response if ${url} ~= /^https?:\/\/poplayer\.template\.alibaba\.com\/\w+\.json(?
 response if ${url} ~= /^https?:\/\/(?:[\w-]+\.)?ele\.me\/gw\/mtop\.alsc\.eleme\.bootup\.screen\.data\.get\//i then response.body.mock("text", "{\"data\":{\"code\":0,\"data\":{\"fields\":{\"cacheStrategy\":1,\"items\":[],\"ext\":{},\"content\":{\"compareThresholdValue\":0}},\"items\":[]},\"message\":\"SUCCESS\"},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"}", 200)
 response if ${url} ~= /^https?:\/\/(?:[\w-]+\.)?ele\.me\/gw\/mtop\.alsc\.eleme\.trigger\.respond(?:\.v\d+)?\//i then response.body.mock("text", "{\"data\":{\"code\":\"500\",\"errorName\":\"TRIGGER_DECISION_EMPTY\",\"isSuccess\":false,\"msg\":\"触点供给决策空\"},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"}", 200)
 response if ${url} ~= /^https?:\/\/(?:[\w-]+\.)?ele\.me\/gw\/mtop\.alsc\.eleme\.trigger\.opportunity\.query\//i then response.body.mock("text", "{\"data\":{\"code\":\"200\",\"data\":{\"events\":{},\"features\":[],\"opportunities\":[]},\"errorName\":\"SUCCESS\",\"isSuccess\":true,\"msg\":\"请求成功\"},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"}", 200)
-^https?:\/\/(?:[\w-]+\.)?ele\.me\/gw\/mtop\.alsc\.card\.carddatarecallfacade\/.+?(?:%22|\")bizSource(?:%22|\")(?:%3A|:)(?:%22|\")app_popup(?:%22|\") mock-response-body data-type=text data="{\"data\":{\"data\":{},\"resulFlag\":true,\"resultMsg\":\"SUCCESS\"},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"}" status-code=200
+response if ${url} ~= /^https?:\/\/(?:[\w-]+\.)?ele\.me\/gw\/mtop\.alsc\.card\.carddatarecallfacade\/.+?%22bizSource%22%3A%22app_popup%22/i then response.body.mock("text", "{\"data\":{\"data\":{},\"resulFlag\":true,\"resultMsg\":\"SUCCESS\"},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"}", 200)
 response if ${url} ~= /^https?:\/\/(?:[\w-]+\.)?ele\.me\/gw\/mtop\.alsc\.eleme\.secondfloor\//i then response.body.mock("text", "{\"data\":{\"data\":{},\"structure\":{\"root\":[]}},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"}", 200)
 response if ${url} ~= /^https?:\/\/(?:[\w-]+\.)?ele\.me\/gw\/mtop\.alsc\.eleme\.bottomtab\//i then response.body.mock("text", "{\"data\":{\"fields\":{},\"userTracks\":{}},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"}", 200)
 response if ${url} ~= /^https?:\/\/(?:[\w-]+\.)?ele\.me\/gw\/mtop\.alsc\.eleme\.cart\.feeds\//i then response.body.mock("text", "{\"data\":{\"data\":{},\"structure\":{\"root\":[]}},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"}", 200)
 response if ${url} ~= /^https?:\/\/(?:[\w-]+\.)?ele\.me\/gw\/mtop\.(?:o2o\.ad(?:\.(?:exposure|click)\.get)?|life\.ad\.click\.get|alsc\.kbtcdp\.ele\.(?:feedback|batchfeedback)|alsc\.notify\.marketbanneruserfeedback|alsc\.playgame\.widget\.token\.query|alsc\.eleme\.miniapp\.popup|eleme\.bulletin|taobao\.upp\.service\.gateway)\//i then response.body.mock("text", "{\"data\":{},\"ret\":[\"SUCCESS::调用成功\"]}", 200)
 response if ${url} ~= /^https?:\/\/(?:acs|guide-acs)\.m\.taobao\.com\/gw\/mtop\.(?:o2o\.ad\.gateway\.get|alibaba\.advertisementservice\.getadv|etao\.noah\.query\/.*tao_splash|fliggy\.crm\.screen\.(?:allresource|predict)|alimama\.etao\.config\.query\/.+?etao_advertise|film\.mtopadvertiseapi\.queryadvertise|taobao\.(?:wireless\.home\.splash|cloudvideo\.video\.query))/i then response.body.mock("text", "{\"data\":{},\"ret\":[\"SUCCESS::调用成功\"]}", 200)
-# fliggy-App
-request if ${url} ~= /^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.fliggy\.crm\.(?>popresource|screen)/i then reject(200)
-request if ${url} ~= /^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.trip\.guide\.guess\.what\.you\.like/i then reject(200)
-request if ${url} ~= /^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.fliggy\.tripbaymax\.busi\.buyer\.promote\.track/i then reject(200)
-request if ${url} ~= /^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.trip\.traffic\.ai\.chat\.init/i then reject(200)
-response if ${url} ~= /^https?:\/\/outfliggys\.m\.taobao\.com\/app\/trip\/rx-travel-detail\/pages\/index/i then response.body.replace(/"showAiAssistant":true,/, "\"showAiAssistant\":false,")
+# Fliggy
+request if ${url} ~= /mtop\.fliggy\.crm\.pageresources/ then reject_dict(200)
+request if ${url} ~= /mtop\.fliggy\.crm\.popresource/ then reject_dict(200)
+request if ${url} ~= /mtop\.fliggy\.crm\.screen\.predict/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.my\.recommendcard/ then reject_dict(200)
+request if ${url} ~= /mtop\.fliggy\.tripzoo\.newcrowd\.couponlist/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.marketing\.section/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.hotel\.bnbguessyoulikev2/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.hotel\.guess\.recommend/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.hotel\.homerecommend/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.hotel\.hotelhome/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.train\.coupon/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.train\.queryrecommendroute/ then reject_dict(200)
+request if ${url} ~= /mtop\.fliggy\.recommend\.common\.guess\.tab\.feeds/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.tfsug\.home\.topbanner/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.traffic\.prefetchresource/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.train\.homepage/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.tfsug\.sug\.list/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.cheap\.flight\.suggest/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.train\.searchranklist/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.bus\.bushomepage/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.tfsug\.home/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.traffic\.homepage\.gateway/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.ftaxi\.promotion\.cards\.suggest/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.hotel\.recommend/ then reject_dict(200)
 # jparking
 request if ${url} ~= /^https?:\/\/e\.jparking\.cn\/abTest-gateway\/abTest-api/i then reject(200)
 request if ${url} ~= /^https?:\/\/sytgate\.jslife\.com\.cn\/base-gateway\/config\/queryAppNewVersion/i then reject(200)
@@ -1803,9 +1804,12 @@ response if ${url} ~= /^https:\/\/(?:info|m5)\.amap\.com\/ws\/shield\/search\/(?
 # umetrip
 response if ${url} ~= /^https?:\/\/(bkclient|umerp|home|umehome|sns|appmsg)\.umetrip\.com(\.cn)?\/gateway\/api\/umetrip\/native(?:\?.*)?$/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js") with timeout=30, requires_body=true, binary_body_mode=true
 # JDPure
-response if ${url} ~= /^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\d+|hours_feeds_page|wmHome|dp\w*|dianping\w*|uniformRecommend\w*|payFinish\w*|getPayFinish\w*|queryMessages\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf)(?:&|$)/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v17.js", "[{顶栏保留特价},{顶栏保留新品},{我的保留钱包}]") with tag="JDPure-Core", timeout=8, requires_body=true
-request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/jdpure\//i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v17.js", "[{顶栏保留特价},{顶栏保留新品},{我的保留钱包}]") with tag="JDPure-Settings", timeout=10, requires_body=true
-response if ${url} ~= /^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\//i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v17.js", "[{顶栏保留特价},{顶栏保留新品},{我的保留钱包}]") with tag="JDPure-H5", timeout=8, requires_body=true
+http-request ^https?:\/\/pro\.m\.jd\.com\/jdpure\/save script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v18.js, requires-body=true, timeout=10, argument={top_keep_tejia,top_keep_new,keep_wallet}, tag=京东去广告设置保存
+http-request ^https?:\/\/pro\.m\.jd\.com\/jdpure\/ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v18.js, requires-body=false, timeout=10, argument={top_keep_tejia,top_keep_new,keep_wallet}, tag=京东去广告设置页
+http-request ^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*|cornerCarousel|getBubbleInfo|searchBoxWord|cfc_traces)(?:&|$) script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v18.js, requires-body=false, timeout=8, tag=京东弹窗与角标本地秒空
+http-request ^https?:\/\/color\.jddj\.com\/client\.action\?(?:.*&)?functionId=search_recommendRanking(?:&|$) script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v18.js, requires-body=false, timeout=8, tag=京东秒送搜索热榜秒空
+http-response ^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\d+|hours_feeds_page|wmHome|dp\w*|dianping\w*|uniformRecommend\w*|payFinish\w*|getPayFinish\w*|queryMessages\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf)(?:&|$) script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v18.js, requires-body=true, timeout=10, argument={top_keep_tejia,top_keep_new,keep_wallet}, tag=京东核心页面净化
+http-response ^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\/ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v18.js, requires-body=true, timeout=10, argument={top_keep_tejia,top_keep_new,keep_wallet}, tag=京东活动页净化
 # PinDuoDuo
 response if ${url} ~= /^https:\/\/m\.pinduoduo\.net\/comment_result\.html\?/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/PinDuoDuo/rucu6_pinduoduo.js") with tag="[拼多多]精简评价页", requires_body=true
 response if ${url} ~= /^https:\/\/m\.pinduoduo\.net\/mdkd\/package\?/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/PinDuoDuo/rucu6_pinduoduo.js") with tag="[拼多多]精简取件页", requires_body=true
@@ -1920,11 +1924,10 @@ response if ${url} ~= /^https?:\/\/ddplus\.meituan\.net\/v\d\/mss_\w+\/picassovc
 response if ${url} ~= /^https?:\/\/(?:ios-api-[a-z0-9-]+|api\d+)\.duolingo\.(?:com|cn)\/(?:\d{4}-\d{1,2}-\d{1,2}\/batch|.*\/users\/[^/?#]+(?:[?#]|$))/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/TomCatXue/Duolingo/TomCatXue_duolingo.batch.js") with tag="订阅解锁", timeout=60, requires_body=true
 response if ${url} ~= /^https?:\/\/(?:ios-api-[a-z0-9-]+|api\d+)\.duolingo\.(?:com|cn)\/.*\/(?:available-features|advertisable-features)/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/TomCatXue/Duolingo/TomCatXue_duolingo.features.js") with tag="功能清单", timeout=60, requires_body=true
 # TaobaoFlashPure
-request if ${url} ~= /^https?:\/\/shopping\.ele\.me\/tbpure\//i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TaobaoFlashPure/Hey-sayiwanna_TaobaoFlashPure.v7.js") with tag="TaobaoFlashPure-Settings", timeout=8, requires_body=true
-response if ${url} ~= /^https?:\/\/(?:alsc-config\.ele\.me\/api\/config\/app\/route|ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json|(?:[\w-]+\.)?ele\.me\/gw\/mtop\.(?:alsc\.(?:eleme\.(?:(?:collection\.)?homepagev\d+(?:\.static)?)|personal\.queryminecenter|homepage\.kingkong\.querykingkongs|waimai\.(?:victoria|jarvis)\.abtest\.app\.query|trade\.query\.bag|upp\.tbet\.send|notify\.(?:querymisthomecenterbyuserid|msgcenter(?:first|second)pageinfo))|hasee\.pizzaservice\.getresourcesdata|ele\.rights\.(?:page|component)\.recall|trade\.query\.bag))(?:\/|\?|$)/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TaobaoFlashPure/Hey-sayiwanna_TaobaoFlashPure.v7.js") with tag="TaobaoFlashPure-Core", timeout=8, requires_body=true
-# fliggy-App
-response if ${url} ~= /^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.fliggy\.ssif\.pattern\.home/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/zirawell/fliggy-App/zirawell_fliggy.js") with tag="fliggy", requires_body=true
-response if ${url} ~= /^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.fliggy\.traveldetail\.ultron\.detail\.firstscreen\.get/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/zirawell/fliggy-App/zirawell_fliggy.js") with tag="fliggy", requires_body=true
+request if ${url} ~= /^https?:\/\/shopping\.ele\.me\/tbpure\//i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TaobaoFlashPure/Hey-sayiwanna_TaobaoFlashPure.v8.js") with tag="TaobaoFlashPure-Settings", timeout=8, requires_body=true
+response if ${url} ~= /^https?:\/\/(?:alsc-config\.ele\.me\/api\/config\/app\/route|ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json|(?:[\w-]+\.)?ele\.me\/gw\/mtop\.(?:alsc\.(?:eleme\.(?:(?:miniapp\.)?(?:collection\.)?homepagev\d+(?:\.static|\.meishi)?)|personal\.(?:queryminecenter(?:feeds)?|collectminecenterfeeds)|homepage\.kingkong\.querykingkongs|waimai\.(?:victoria|jarvis)\.abtest\.app\.query|trade\.query\.bag|upp\.tbet\.send|notify\.(?:querymisthomecenterbyuserid|msgcenter(?:first|second)pageinfo))|hasee\.pizzaservice\.getresourcesdata|ele\.rights\.(?:page|component)\.recall|trade\.query\.bag))(?:\/|\?|$)/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TaobaoFlashPure/Hey-sayiwanna_TaobaoFlashPure.v8.js") with tag="TaobaoFlashPure-Core", timeout=8, requires_body=true
+# Fliggy
+http-response ^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.(?:fliggy\.crm\.screen\.availablesplashstrategies|trip\.badge\.query|trip\.search\.hotword\.rax|fliggy\.traveldetail\.ultron\.detail\.thirdscreen\.get|fliggy\.ssif\.pattern\.home|fliggy\.guide\.pattern\.route)/[0-9.]+ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Fliggy/xingjiu29_Fliggy.js, requires-body=true, binary-body-mode=false, timeout=30, tag=飞猪去广告
 # mstand
 response if ${url} ~= /^https?:\/\/wechat-api-dj\.mstand\.cn\/scrm\/mini\/app\/index\/info/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/zirawell/mstand/zirawell_wechatApplet.js") with tag="mstand", requires_body=true
 # manner-Wechat
