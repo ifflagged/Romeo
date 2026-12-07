@@ -504,43 +504,45 @@ DOMAIN,titan.yangkeduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,titan-a.pinduoduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,titan-b.pinduoduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,titan-c.pinduoduo.com,REJECT-NO-DROP,extended-matching
+DOMAIN,titan-d.pinduoduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,titan-im.pinduoduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,titan-v2.pinduoduo.com,REJECT-NO-DROP,extended-matching
+DOMAIN,titan-ws.pinduoduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,titan-im.yangkeduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,titan-mt.yangkeduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,longlink.pinduoduo.com,REJECT-NO-DROP,extended-matching
+DOMAIN,longlink.yangkeduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,quic.pinduoduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,api-ipv6.pinduoduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,api-ipv6.yangkeduo.com,REJECT-NO-DROP,extended-matching
 DOMAIN,xg.pinduoduo.com,REJECT-NO-DROP,extended-matching
-URL-REGEX,"^http:\/\/(?:[0-9]+\.){3}[0-9]+\/ngrtt\/",REJECT-NO-DROP
+DOMAIN,xg.yangkeduo.com,REJECT-NO-DROP,extended-matching
+URL-REGEX,"^http:\/\/(?:[0-9]+\.){3}[0-9]+(?::[0-9]+)?\/ngrtt\/",REJECT-NO-DROP
+URL-REGEX,"^http:\/\/\[[0-9a-fA-F:]+\](?::[0-9]+)?\/ngrtt\/",REJECT-NO-DROP
 IP-CIDR,114.110.96.0/23,REJECT-NO-DROP,no-resolve
 IP-CIDR,101.35.204.35/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,101.35.212.35/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,81.69.130.131/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,81.69.130.121/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,121.5.84.85/32,REJECT-NO-DROP,no-resolve
 AND,((URL-REGEX,"^http:\/\/(?:[0-9]+\.){3}[0-9]+(?:\/v?\d+)?\/d\d?\?",extended-matching),(USER-AGENT,"*pinduoduo*")),REJECT-NO-DROP
 AND,((URL-REGEX,"^http:\/\/\[[0-9a-fA-F:]+\](?:\/v?\d+)?\/d\d?\?",extended-matching),(USER-AGENT,"*pinduoduo*")),REJECT-NO-DROP
 URL-REGEX,"^http:\/\/(?:[0-9]+\.){3}[0-9]+(?::[0-9]+)?\/d[0-9]+(?:\?|$)",REJECT-NO-DROP
 URL-REGEX,"^http:\/\/\[[0-9a-fA-F:]+\](?::[0-9]+)?\/d[0-9]+(?:\?|$)",REJECT-NO-DROP
-IP-CIDR,81.69.130.131/32,REJECT-NO-DROP,no-resolve
-IP-CIDR,81.69.130.121/32,REJECT-NO-DROP,no-resolve
-AND,((DOMAIN-SUFFIX,pinduoduo.com,extended-matching),(OR,((DEST-PORT,80),(DEST-PORT,443))),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
-AND,((DOMAIN-SUFFIX,yangkeduo.com,extended-matching),(OR,((DEST-PORT,80),(DEST-PORT,443))),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
-AND,((DOMAIN-SUFFIX,pinduoduo.net,extended-matching),(OR,((DEST-PORT,80),(DEST-PORT,443))),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
-AND,((IP-CIDR,36.152.46.0/24,no-resolve),(OR,((DEST-PORT,80),(DEST-PORT,443))),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
-AND,((IP-CIDR,117.185.242.0/24,no-resolve),(OR,((DEST-PORT,80),(DEST-PORT,443))),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
-AND,((IP-CIDR,117.185.244.0/24,no-resolve),(OR,((DEST-PORT,80),(DEST-PORT,443))),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
-AND,((IP-CIDR,183.194.214.0/24,no-resolve),(OR,((DEST-PORT,80),(DEST-PORT,443))),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((IP-CIDR,36.152.46.0/24,no-resolve),(OR,((DEST-PORT,80),(DEST-PORT,443))),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS))),(NOT,((DOMAIN-SUFFIX,com,extended-matching))),(NOT,((DOMAIN-SUFFIX,net,extended-matching))),(NOT,((DOMAIN-SUFFIX,cn,extended-matching)))),REJECT-NO-DROP
+AND,((IP-CIDR,117.185.242.0/24,no-resolve),(OR,((DEST-PORT,80),(DEST-PORT,443))),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS))),(NOT,((DOMAIN-SUFFIX,com,extended-matching))),(NOT,((DOMAIN-SUFFIX,net,extended-matching))),(NOT,((DOMAIN-SUFFIX,cn,extended-matching)))),REJECT-NO-DROP
+AND,((IP-CIDR,117.185.244.0/24,no-resolve),(OR,((DEST-PORT,80),(DEST-PORT,443))),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS))),(NOT,((DOMAIN-SUFFIX,com,extended-matching))),(NOT,((DOMAIN-SUFFIX,net,extended-matching))),(NOT,((DOMAIN-SUFFIX,cn,extended-matching)))),REJECT-NO-DROP
+AND,((IP-CIDR,183.194.214.0/24,no-resolve),(OR,((DEST-PORT,80),(DEST-PORT,443))),(NOT,((PROTOCOL,HTTP))),(NOT,((PROTOCOL,HTTPS))),(NOT,((DOMAIN-SUFFIX,com,extended-matching))),(NOT,((DOMAIN-SUFFIX,net,extended-matching))),(NOT,((DOMAIN-SUFFIX,cn,extended-matching)))),REJECT-NO-DROP
 DOMAIN,th.pinduoduo.com,REJECT-NO-DROP
 DOMAIN,th-a.pinduoduo.com,REJECT-NO-DROP
 DOMAIN,th-b.pinduoduo.com,REJECT-NO-DROP
+DOMAIN,th.yangkeduo.com,REJECT-NO-DROP
 DOMAIN,ta.pinduoduo.com,REJECT-NO-DROP
 DOMAIN,ta-a.pinduoduo.com,REJECT-NO-DROP
+DOMAIN,ta.yangkeduo.com,REJECT-NO-DROP
 DOMAIN,abtk.pinduoduo.com,REJECT-NO-DROP
 DOMAIN,apm.pinduoduo.com,REJECT-NO-DROP
 DOMAIN,apm-a.pinduoduo.com,REJECT-NO-DROP
-DOMAIN,cdl-1.pddpic.com,REJECT-NO-DROP
-DOMAIN,cdl-p2.pddpic.com,REJECT-NO-DROP
-DOMAIN,cd-1.pddpic.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,pinduoduo.com,DIRECT
 DOMAIN-SUFFIX,pinduoduo.net,DIRECT
 DOMAIN-SUFFIX,yangkeduo.com,DIRECT
@@ -1008,12 +1010,12 @@ http-response ^https:\/\/(?:poplayer\.template\.alibaba\.com\/popcdn\/2\/config\
 ^https?:\/\/storage\.jd\.com\/appcms\/\d+homeLabel\w*\.json data-type=text data="{}" header="Content-Type:application/json"
 ^https?:\/\/storage\.360buyimg\.com\/appcartsoa\/(?:client\/cart_egg_entry|datataro)\.json data-type=text data="{}" header="Content-Type:application/json"
 # PDDPure
-^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com\/api\/cappuccino\/splash(?:\?|$) data-type=text data="{}" header="Content-Type:application/json"
-^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com\/api\/growth\/nagato\/app\/index\/gather(?:\?|$) data-type=text data="{\"newer_index_banner\":{\"valid_data\":false},\"push_banner\":{\"valid_data\":false}}" header="Content-Type:application/json"
-^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com\/api\/light\/live_tab\/query\/live_red_dot(?:\?|$) data-type=text data="{\"success\":true,\"error_code\":1000000,\"result\":{\"red_dot_result_list\":[]}}" header="Content-Type:application/json"
-^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com\/api\/(?:aquarius|flow)\/hungary\/(?:window\/)?global\/ data-type=text data="{\"result\":{\"list\":[]},\"list\":[]}" header="Content-Type:application/json"
+^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/cappuccino\/splash(?:\?|$) data-type=text data="{}" header="Content-Type:application/json"
+^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/growth\/nagato\/app\/index\/gather(?:\?|$) data-type=text data="{\"newer_index_banner\":{\"valid_data\":false},\"push_banner\":{\"valid_data\":false}}" header="Content-Type:application/json"
+^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/light\/live_tab\/query\/live_red_dot(?:\?|$) data-type=text data="{\"success\":true,\"error_code\":1000000,\"result\":{\"red_dot_result_list\":[]}}" header="Content-Type:application/json"
+^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/(?:aquarius|flow)\/hungary\/(?:window\/)?global\/ data-type=text data="{\"result\":{\"list\":[]},\"list\":[]}" header="Content-Type:application/json"
 ^https?:\/\/m\.pinduoduo\.net\/(?:vlayer_tab_popup\.html|mhu_lucky_prefetch\.json) data-type=text data="{}" header="Content-Type:application/json"
-^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com\/(?:search_hotquery|api\/(?:zaire_biz\/chat\/resource\/get_list_data|caterham\/v\d+\/query\/(?:new_chat_group|personal|my_order_group|order_express_group|order_detail_group|likes)(?:_elder)?|aristotle\/(?:unrated_order_for_unreceived_tab|query_order_list_tabs_element)|engels\/(?:reviews\/require\/append|wait\/receive\/review)|brand-olay\/goods_detail\/bybt_guide|buffon\/nasus\/recommend|alexa\/goods\/back_up|phantom\/gbdbpdv\/extra|manufacturer\/cross\/shortcut\/list|tyrion\/arec_list|dunkirk\/liveactivity\/push\/create\/url\/report))(?:\?|$) data-type=text data="{}" header="Content-Type:application/json"
+^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/(?:search_hotquery|api\/(?:zaire_biz\/chat\/resource\/get_list_data|caterham\/v\d+\/query\/(?:new_chat_group|personal|my_order_group|order_express_group|order_detail_group|likes)(?:_elder)?|aristotle\/(?:unrated_order_for_unreceived_tab|query_order_list_tabs_element)|engels\/(?:reviews\/require\/append|wait\/receive\/review)|brand-olay\/goods_detail\/bybt_guide|oak\/integration\/render\/banner_popup|goods_detail_lego_pages\/get_config\/banner_popup|buffon\/nasus\/recommend|alexa\/goods\/back_up|phantom\/gbdbpdv\/extra|manufacturer\/cross\/shortcut\/list|tyrion\/arec_list|dunkirk\/liveactivity\/push\/create\/url\/report))(?:\?|$) data-type=text data="{}" header="Content-Type:application/json"
 # tft
 ^https?:\/\/ams-cdn\.cdtft\.cn\/prod\/tft-ams data-type=json data="{}"
 # Taopiaopiao_remove_ads
@@ -1271,7 +1273,7 @@ JDPure-Core = type=http-response, pattern=^https?:\/\/(?:(?:beta-)?api\.m\.jd\.c
 JDPure-Settings = type=http-request, pattern=^https?:\/\/pro\.m\.jd\.com\/jdpure\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v18.js, requires-body=true, max-size=65536, script-update-interval=86400, timeout=10, argument="顶栏保留特价={{{顶栏保留特价}}}&顶栏保留新品={{{顶栏保留新品}}}&我的保留钱包={{{我的保留钱包}}}"
 JDPure-H5 = type=http-response, pattern=^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs)\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v18.js, requires-body=true, max-size=2097152, script-update-interval=86400, timeout=8, argument="顶栏保留特价={{{顶栏保留特价}}}&顶栏保留新品={{{顶栏保留新品}}}&我的保留钱包={{{我的保留钱包}}}"
 # PDDPure
-PDDPure-Core = type=http-response, pattern=^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com\/(?:api\/(?:alexa\/(?:homepage\/hub(?:\/[a-z0-9_]+)?|cells\/hub\/v\d+)|philo\/personal\/hub(?:\/[a-z0-9_]+)?|oak\/integration\/render|aristotle\/order_list_v\d+)|order\/|search(?:\?|$))|mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post\/waybill\/red_packet\/goods_list)(?:\?|$), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/PDDPure/Hey-sayiwanna_PDDPure.v3.js, requires-body=true, max-size=2097152, script-update-interval=86400, timeout=8, argument="保留底栏聊天={{{保留底栏聊天}}}&保留底栏分类={{{保留底栏分类}}}&精简首页顶栏={{{精简首页顶栏}}}&隐藏首页金刚区={{{隐藏首页金刚区}}}&隐藏大促横幅与补贴栏={{{隐藏大促横幅与补贴栏}}}&保留百亿补贴入口={{{保留百亿补贴入口}}}&精简个人中心={{{精简个人中心}}}&去除信息流广告={{{去除信息流广告}}}&隐藏商品页问一问={{{隐藏商品页问一问}}}"
+PDDPure-Core = type=http-response, pattern=^https?:\/\/(?:(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/(?:api\/(?:alexa\/(?:homepage\/hub(?:\/[a-z0-9_]+)?|cells\/hub\/v\d+)|philo\/personal\/hub(?:\/[a-z0-9_]+)?|oak\/integration\/render|aristotle\/order_list_v\d+|express\/post\/waybill\/red_packet\/goods_list)|order\/[^?]*|search))(?:\?|$), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/PDDPure/Hey-sayiwanna_PDDPure.v4.js, requires-body=true, max-size=2097152, script-update-interval=86400, timeout=8, argument="保留底栏聊天={{{保留底栏聊天}}}&保留底栏分类={{{保留底栏分类}}}&精简首页顶栏={{{精简首页顶栏}}}&隐藏首页金刚区={{{隐藏首页金刚区}}}&隐藏大促横幅与补贴栏={{{隐藏大促横幅与补贴栏}}}&保留百亿补贴入口={{{保留百亿补贴入口}}}&精简个人中心={{{精简个人中心}}}&去除信息流广告={{{去除信息流广告}}}&隐藏商品页问一问={{{隐藏商品页问一问}}}"
 # taobao-clean
 taobao.clean.cart-source = type=http-response, pattern=^https:\/\/g\.alicdn\.com\/mtb\/icart\/1\.255\.0\/weex\/cart\.js(?:\?|$), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/gholts/taobao-clean/gholts_cart.js, requires-body=true, max-size=2097152
 taobao.clean.icon = type=http-response, pattern=^https:\/\/(?:(?:acs|guide-acs|trade-acs|h5api)\.m\.taobao\.com|acs-m\.unifycarbon\.com)\/(?:gw|h5)\/mtop\.taobao\.vipshop\.blackvip\.(?:track\.info|benefit\.manage\.page\.render)\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/gholts/taobao-clean/gholts_icon.js, requires-body=true, max-size=65536
