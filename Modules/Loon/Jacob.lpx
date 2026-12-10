@@ -1240,27 +1240,26 @@ response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aristotle\/order_lis
 # tft
 response if ${url} ~= /^https?:\/\/ams-cdn\.cdtft\.cn\/prod\/tft-ams/i then response.body.mock("json", "{}", 200)
 # Taobao
-request if ${url} ~= /^https?:\/\/(?:amdc\.(?:m|wapa)\.taobao\.com|\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?)\/amdc\/mobileDispatch\?.*appkey=21380790/ then reject
-request if ${url} ~= /^https?:\/\/(?:(?:acs|guide-acs|trade-acs)\.m\.taobao\.com|waimai-guide\.ele\.me)\/gw\/mtop\.(?:taobao\.(?!idle)|(?:tmall|alibaba|relationrecommend|trade|cainiao|cnmd|cnt|com\.cainiao|alsc|guge)\.)/ then header_replace("Accept-Encoding", "gzip")
-request if ${url} ~= /^https?:\/\/(?:(?:acs|guide-acs|trade-acs)\.m\.taobao\.com|waimai-guide\.ele\.me)\/gw\/mtop\.(?:taobao\.(?!idle)|(?:tmall|alibaba|relationrecommend|trade|cainiao|cnmd|cnt|com\.cainiao|alsc|guge)\.)/ then header_del("available-dictionary")
-request if ${url} ~= /^https?:\/\/(?:(?:acs|guide-acs|trade-acs)\.m\.taobao\.com|waimai-guide\.ele\.me)\/gw\/mtop\.(?:taobao\.(?!idle)|(?:tmall|alibaba|relationrecommend|trade|cainiao|cnmd|cnt|com\.cainiao|alsc|guge)\.)/ then header_del("Available-Dictionary")
-request if ${url} ~= /^https?:\/\/(?:(?:acs|guide-acs|trade-acs)\.m\.taobao\.com|waimai-guide\.ele\.me)\/gw\/mtop\.(?:taobao\.(?!idle)|(?:tmall|alibaba|relationrecommend|trade|cainiao|cnmd|cnt|com\.cainiao|alsc|guge)\.)/ then header_del("x-zstd")
-request if ${url} ~= /^https?:\/\/(?:(?:acs|guide-acs|trade-acs)\.m\.taobao\.com|waimai-guide\.ele\.me)\/gw\/mtop\.(?:taobao\.(?!idle)|(?:tmall|alibaba|relationrecommend|trade|cainiao|cnmd|cnt|com\.cainiao|alsc|guge)\.)/ then header_del("X-Zstd")
-request if ${url} ~= /^https?:\/\/poplayer\.template\.alibaba\.com\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.wireless\.home\.splash\.awesome\.get\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.homepage\.miniapp\.secondfloor\.getconfig\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.auge\.delivery\.private\.popup\.control\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.social\.pop\.get\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.detail\.assistant\.float\.get\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.wireless\.home\.pop\.fatigue\.record\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/waimai-guide\.ele\.me\/gw\/mtop\.alsc\.upp\.tbet\.(?:send|floatrodassetquery)\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.cainiao\.pickup\.xy\.query\.user\.growth\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.cnmd\.pickup\.ads\.show\.queryadvertisement\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.cnmd\.cnt\.netflow\.ads\.show\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.cnmd\.pickup\.ads\.reply\.replyexpose\.batch\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.(?:cnt|cainiao\.nbnetflow)\.reply\.taouser\.expose\.mreply\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.cainiao\.pickup\.(?:identity\.popup\.getnextpopupforidentitycode|popup\.getnextpickuppopup|xiaoyuan\.queryorderawardpopup|xy\.resource\.home\.footer)\// then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.com\.cainiao\.pickup\.user\.queryusergrowthadvertise\// then reject_dict(200)
+^https?:\/\/(?:amdc\.(?:m|wapa)\.taobao\.com|\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?)\/amdc\/mobileDispatch\?.*appkey=21380790 reject
+^https?:\/\/(?:(?:guide-acs|trade-acs)\.m\.taobao\.com|waimai-guide\.ele\.me)\/gw\/ header-replace Accept-Encoding gzip
+^https?:\/\/(?:(?:guide-acs|trade-acs)\.m\.taobao\.com|waimai-guide\.ele\.me)\/gw\/ header-del available-dictionary Available-Dictionary x-zstd X-Zstd
+^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.(?:taobao\.(?!idle)|(?:tmall|alibaba|relationrecommend|trade|cainiao|cnmd|cnt|com\.cainiao|alsc|guge)\.) header-replace Accept-Encoding gzip
+^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.(?:taobao\.(?!idle)|(?:tmall|alibaba|relationrecommend|trade|cainiao|cnmd|cnt|com\.cainiao|alsc|guge)\.) header-del available-dictionary Available-Dictionary x-zstd X-Zstd
+^https?:\/\/poplayer\.template\.alibaba\.com\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.wireless\.home\.splash\.awesome\.get\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.homepage\.miniapp\.secondfloor\.getconfig\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.auge\.delivery\.private\.popup\.control\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.social\.pop\.get\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.detail\.assistant\.float\.get\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.taobao\.wireless\.home\.pop\.fatigue\.record\/ reject-dict
+^https?:\/\/waimai-guide\.ele\.me\/gw\/mtop\.alsc\.upp\.tbet\.(?:send|floatrodassetquery)\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.cainiao\.pickup\.xy\.query\.user\.growth\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.cnmd\.pickup\.ads\.show\.queryadvertisement\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.cnmd\.cnt\.netflow\.ads\.show\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.cnmd\.pickup\.ads\.reply\.replyexpose\.batch\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.(?:cnt|cainiao\.nbnetflow)\.reply\.taouser\.expose\.mreply\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.cainiao\.pickup\.(?:identity\.popup\.getnextpopupforidentitycode|popup\.getnextpickuppopup|xiaoyuan\.queryorderawardpopup|xy\.resource\.home\.footer)\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com\/gw\/mtop\.com\.cainiao\.pickup\.user\.queryusergrowthadvertise\/ reject-dict
 # Taopiaopiao_remove_ads
 request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.film\.life\.popup\.get\//i then reject_dict(200)
 response if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.film\.mtopintegrationapi\.homeconfig\//i then response.json.delete(["data.returnValue.floatingBanner", "data.returnValue.searchShadeList"])

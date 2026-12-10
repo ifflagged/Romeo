@@ -1,4 +1,33 @@
 (function () {
+
+  function stripFeedAds(root) {
+    let removed = 0;
+    (function walk(o, depth) {
+      if (!o || typeof o !== "object" || depth > 9) return;
+      if (Array.isArray(o)) {
+        for (let i = o.length - 1; i >= 0; i--) {
+          const el = o[i];
+          if (el && typeof el === "object") {
+            let txt = "";
+            try { txt = JSON.stringify(el); } catch (e) { txt = ""; }
+            if (txt && txt.length < 30000) {
+              const flat = txt.replace(/\\+/g, "");
+              if (/\"isAd\"\s*:\s*true/.test(flat)) {
+                o.splice(i, 1);
+                removed++;
+                continue;
+              }
+            }
+          }
+          walk(el, depth + 1);
+        }
+        return;
+      }
+      for (const k in o) walk(o[k], depth + 1);
+    })(root, 0);
+    return removed;
+  }
+
   const isRequestPhase = typeof $response === "undefined" || !$response;
   const url = ($request && $request.url) ? $request.url : "";
   const lowerUrl = url.toLowerCase();
@@ -341,6 +370,7 @@
   }
 
   function purifyHomeJson(root) {
+    stripFeedAds(root);
     let changed = false;
     const hasNewDetail = rawBody.includes("newdetail.taobao.com");
     if (root && root.data && root.data.containers && typeof root.data.containers === "object") {
