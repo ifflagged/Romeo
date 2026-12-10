@@ -1,33 +1,5 @@
 (function () {
 
-  function stripFeedAds(root) {
-    let removed = 0;
-    (function walk(o, depth) {
-      if (!o || typeof o !== "object" || depth > 9) return;
-      if (Array.isArray(o)) {
-        for (let i = o.length - 1; i >= 0; i--) {
-          const el = o[i];
-          if (el && typeof el === "object") {
-            let txt = "";
-            try { txt = JSON.stringify(el); } catch (e) { txt = ""; }
-            if (txt && txt.length < 30000) {
-              const flat = txt.replace(/\\+/g, "");
-              if (/\"isAd\"\s*:\s*true/.test(flat)) {
-                o.splice(i, 1);
-                removed++;
-                continue;
-              }
-            }
-          }
-          walk(el, depth + 1);
-        }
-        return;
-      }
-      for (const k in o) walk(o[k], depth + 1);
-    })(root, 0);
-    return removed;
-  }
-
   const isRequestPhase = typeof $response === "undefined" || !$response;
   const url = ($request && $request.url) ? $request.url : "";
   const lowerUrl = url.toLowerCase();
@@ -102,6 +74,8 @@
     "tab_hide_muying",
     "tab_hide_qiche",
     "tab_hide_yuanchandi",
+     "tab_hide_shepin",
+    "tab_hide_chaowan",
     "mine_hide_coupon_card",
   ];
 
@@ -228,6 +202,8 @@
     if (CFG.tab_hide_muying && (tid === "pindao_0007" || txt === "母婴")) return true;
     if (CFG.tab_hide_qiche && (tid === "pindao_car" || txt === "汽车")) return true;
     if (CFG.tab_hide_yuanchandi && (tid === "pindao_yuanchandi" || txt === "原产地")) return true;
+    if (CFG.tab_hide_shepin && (tid === "pindao_luxury" || txt === "奢品")) return true;
+    if (CFG.tab_hide_chaowan && (tid === "pindao_chaowan" || txt === "潮玩")) return true;
     return false;
   }
 
@@ -370,7 +346,6 @@
   }
 
   function purifyHomeJson(root) {
-    stripFeedAds(root);
     let changed = false;
     const hasNewDetail = rawBody.includes("newdetail.taobao.com");
     if (root && root.data && root.data.containers && typeof root.data.containers === "object") {
