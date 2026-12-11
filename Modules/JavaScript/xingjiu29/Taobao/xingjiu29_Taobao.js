@@ -57,7 +57,7 @@
     return s === "true" || s === "1" || s === "yes" || s === "on";
   };
 
-  const ARG_KEYS = [
+ const ARG_KEYS = [
     "hide_home_icon_bar",
     "tab_hide_shangou",
     "tab_hide_guobu",
@@ -120,6 +120,22 @@
   }
 
   const CFG = parseArgs();
+
+  function hdrValue(name) {
+    const h = (typeof $request !== "undefined" && $request && $request.headers) || {};
+    for (const k in h) {
+      if (String(k).toLowerCase() === name) return String(h[k] || "");
+    }
+    return "";
+  }
+  let IS_GLOBAL_SITE = false;
+  try {
+    const REGION = hdrValue("x-region-channel").toUpperCase();
+    const I18N = hdrValue("x-app-i18n").toUpperCase();
+    IS_GLOBAL_SITE = REGION.indexOf("GLOBAL") >= 0 || I18N.indexOf("GLOBAL") >= 0;
+  } catch (e) {
+    IS_GLOBAL_SITE = false;
+  }
   const rawBody = $response.body;
 
   function utf8ByteLength(str) {
@@ -275,6 +291,81 @@
     return changed;
   }
 
+  function isIntlSection(sec) {
+    const t = String(((sec && sec.template && sec.template.name) || "")).toLowerCase();
+    return t.indexOf("homeintl") >= 0 || t.indexOf("_intl") >= 0;
+  }
+
+  function clearHotWordsDeep(node, depth) {
+    if (!node || depth > 14 || typeof node !== "object") return false;
+    let changed = false;
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) {
+        if (clearHotWordsDeep(node[i], depth + 1)) changed = true;
+      }
+      return changed;
+    }
+    for (const k in node) {
+      const v = node[k];
+      const lk = k.toLowerCase();
+      if (typeof v === "string") {
+        if ((lk === "searchtext" || lk === "displaytext") && v.length > 0) {
+          node[k] = "";
+          changed = true;
+        }
+      } else if (v && typeof v === "object") {
+        if (clearHotWordsDeep(v, depth + 1)) changed = true;
+      }
+    }
+    return changed;
+  }
+
+  function cleanIntlTabBar(sec) {
+    const sub = sec && sec.subSection;
+    const tb = sub && sub.tabBar;
+    const items = tb && tb.item;
+    if (!items || typeof items !== "object" || Array.isArray(items)) return false;
+    const keys = Object.keys(items).sort((a, b) => Number(a) - Number(b));
+    const kept = [];
+    let changed = false;
+    for (const k of keys) {
+      const it = items[k];
+      const c = (it && it.content) || {};
+      const title = String(c.title || c.selectTitle || "");
+      const biz = String(c.bizCode || "").toLowerCase();
+      const keep =
+        title.includes("推荐") ||
+        title.includes("关注") ||
+        biz.includes("tuijian") ||
+        biz.includes("subscribe");
+      if (keep) kept.push(it);
+      else changed = true;
+    }
+    if (!changed) return false;
+    const next = {};
+    for (let i = 0; i < kept.length; i++) next[String(i)] = kept[i];
+    tb.item = next;
+    return true;
+  }
+
+  function cleanIntlSearchBar(sec) {
+    const sub = sec && sec.subSection;
+    if (!sub) return false;
+    let changed = false;
+    const tuijian = sub.intl_tuijian;
+    if (tuijian && tuijian.subSection && tuijian.subSection.searchBox) {
+      if (clearHotWordsDeep(tuijian.subSection.searchBox, 0)) changed = true;
+    }
+    for (const k in sub) {
+      if (k === "tabBar") continue;
+      const node = sub[k];
+      if (node && typeof node === "object" && node.subSection && node.subSection.searchBox) {
+        if (clearHotWordsDeep(node.subSection.searchBox, 0)) changed = true;
+      }
+    }
+    return changed;
+  }
+
   function isHomeJunkSection(sec) {
     if (!sec || typeof sec !== "object") return false;
     const bc = String(sec.sectionBizCode || "").toLowerCase();
@@ -378,11 +469,44 @@
               }
             }
           }
+          if (IS_GLOBAL_SITE) {
+            try {
+              var pp = b.passParams;
+              if (pp && typeof pp === "object" && pp["tabbar#list"]) {
+                if (typeof pp["tabbar#list"] === "string" && pp["tabbar#list"].length > 2) {
+                  pp["tabbar#list"] = "[]";
+                  changed = true;
+                } else if (Array.isArray(pp["tabbar#list"]) && pp["tabbar#list"].length > 0) {
+                  pp["tabbar#list"] = [];
+                  changed = true;
+                }
+              }
+            } catch (e) {}
+          }
           if (!Array.isArray(b.sections)) continue;
           const next = [];
           for (let i = 0; i < b.sections.length; i++) {
             const sec = b.sections[i];
             const bc = String((sec && sec.sectionBizCode) || "").toLowerCase();
+            let intlSec = false;
+            try { intlSec = IS_GLOBAL_SITE && isIntlSection(sec); } catch (e) { intlSec = false; }
+            if (intlSec && (bc === "bigsales" || bc.indexOf("bigsales") === 0)) {
+              changed = true;
+              continue;
+            }
+            if (intlSec && (bc === "newbox" || bc.indexOf("newbox") === 0)) {
+              changed = true;
+              continue;
+            }
+            if (
+              intlSec &&
+              (bc.indexOf("icon_convert_slide") === 0 ||
+                bc.indexOf("icon_slider") >= 0 ||
+                bc.indexOf("slider_icons") >= 0)
+            ) {
+              changed = true;
+              continue;
+            }
             if (bc === "categorytab") {
               if (cleanCategoryTab(sec)) changed = true;
               next.push(sec);
@@ -390,6 +514,12 @@
             }
             if (bc === "dxsearchbar" || bc.includes("searchbar")) {
               if (cleanDXSearchBar(sec)) changed = true;
+              if (intlSec) {
+                try {
+                  if (cleanIntlTabBar(sec)) changed = true;
+                  if (cleanIntlSearchBar(sec)) changed = true;
+                } catch (e) {}
+              }
               next.push(sec);
               continue;
             }
@@ -553,6 +683,17 @@
         const lk = k.toLowerCase();
         if (lk.includes("order") || lk.includes("header") || lk.includes("user") || lk.includes("tool")) continue;
         if (!CFG.mine_hide_coupon_card && lk.includes("couponcard")) continue;
+        try {
+          if (
+            IS_GLOBAL_SITE &&
+            (lk.indexOf("promotioncardmodule") === 0 || lk.indexOf("appmodule") === 0)
+          ) {
+            delete d.data[k];
+            removed.add(k);
+            changed = true;
+            continue;
+          }
+        } catch (e) {}
         const txt = collectText(d.data[k], 700);
         if (isBlockedMineModuleName(k) || txt.includes("游戏中心") || txt.includes("试用领取") ||
             txt.includes("芭芭农场") ||

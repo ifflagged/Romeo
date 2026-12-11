@@ -92,6 +92,177 @@ function trim(root) {
   return removed;
 }
 
+function isIntlSection(sec) {
+  var t = "";
+  try { t = String((sec && sec.template && sec.template.name) || "").toLowerCase(); } catch (e) {}
+  return t.indexOf("homeintl") >= 0 || t.indexOf("_intl") >= 0;
+}
+
+function hdrValue(name) {
+  var h = ($request && $request.headers) || {};
+  for (var k in h) {
+    if (String(k).toLowerCase() === name) return String(h[k] || "");
+  }
+  return "";
+}
+
+var REGION = hdrValue("x-region-channel").toUpperCase();
+var I18N = hdrValue("x-app-i18n").toUpperCase();
+var SITE_KNOWN = REGION.length > 0 || I18N.length > 0;
+var IS_GLOBAL_SITE = !SITE_KNOWN || REGION.indexOf("GLOBAL") >= 0 || I18N.indexOf("GLOBAL") >= 0;
+
+function clearWords(node, depth) {
+  if (!node || typeof node !== "object" || depth > 14) return 0;
+  var n = 0;
+  if (Array.isArray(node)) {
+    for (var i = 0; i < node.length; i++) n += clearWords(node[i], depth + 1);
+    return n;
+  }
+  for (var k in node) {
+    var v = node[k];
+    var lk = k.toLowerCase();
+    if (typeof v === "string") {
+      if (lk === "searchtext" || lk === "displaytext") {
+        if (v.length > 0) { node[k] = ""; n++; }
+      }
+    } else if (v && typeof v === "object") {
+      n += clearWords(v, depth + 1);
+    }
+  }
+  return n;
+}
+
+function cleanSearchBar(sec) {
+  var sub = sec && sec.subSection;
+  if (!sub || typeof sub !== "object") return 0;
+  var n = 0;
+
+  var tb = sub.tabBar;
+  if (tb && tb.item && typeof tb.item === "object" && !Array.isArray(tb.item)) {
+    var keys = Object.keys(tb.item).sort(function (a, b) { return Number(a) - Number(b); });
+    var kept = [];
+    for (var i = 0; i < keys.length; i++) {
+      var it = tb.item[keys[i]];
+      var c = (it && it.content) || {};
+      var title = String(c.title || c.selectTitle || "");
+      var biz = String(c.bizCode || "").toLowerCase();
+      if (title.indexOf("推荐") >= 0 || title.indexOf("关注") >= 0 ||
+          biz.indexOf("tuijian") >= 0 || biz.indexOf("subscribe") >= 0) {
+        kept.push(it);
+      } else {
+        n++;
+      }
+    }
+    if (n > 0) {
+      var m = {};
+      for (var j = 0; j < kept.length; j++) m[String(j)] = kept[j];
+      tb.item = m;
+    }
+  }
+
+  var boxes = [];
+  if (sub.intl_tuijian && sub.intl_tuijian.subSection && sub.intl_tuijian.subSection.searchBox) {
+    boxes.push(sub.intl_tuijian.subSection.searchBox);
+  }
+  for (var k in sub) {
+    if (k === "tabBar") continue;
+    var node = sub[k];
+    if (node && typeof node === "object" && node.subSection && node.subSection.searchBox) {
+      boxes.push(node.subSection.searchBox);
+    }
+  }
+  for (var q = 0; q < boxes.length; q++) n += clearWords(boxes[q], 0);
+
+  return n;
+}
+
+function trimHome(root) {
+  if (!IS_GLOBAL_SITE) return 0;
+  var conts = root && root.data && root.data.containers;
+  if (!conts || typeof conts !== "object") return 0;
+  var n = 0;
+  for (var ck in conts) {
+    var c = conts[ck];
+    if (!c || typeof c !== "object") continue;
+    for (var bi = 0; bi < 2; bi++) {
+      var b = c[bi === 0 ? "base" : "delta"];
+      if (!b || typeof b !== "object" || !Array.isArray(b.sections)) continue;
+      var secs = b.sections;
+      var next = [];
+      for (var i = 0; i < secs.length; i++) {
+        var sec = secs[i];
+        if (!sec || typeof sec !== "object") { next.push(sec); continue; }
+        var bc = String(sec.sectionBizCode || "").toLowerCase();
+        var intl = isIntlSection(sec);
+        if (intl && (bc === "bigsales" || bc.indexOf("bigsales") === 0)) { n++; continue; }
+        if (intl && (bc === "newbox" || bc.indexOf("newbox") === 0)) { n++; continue; }
+        if (intl && (bc.indexOf("icon_convert_slide") === 0 || bc.indexOf("icon_slider") >= 0 || bc.indexOf("slider_icons") >= 0)) { n++; continue; }
+        if (intl && (bc === "dxsearchbar" || bc.indexOf("searchbar") >= 0)) n += cleanSearchBar(sec);
+        next.push(sec);
+      }
+      if (next.length !== secs.length) b.sections = next;
+    }
+  }
+  return n;
+}
+
+var MINE_DROP_PREFIX = ["promotioncardmodule", "appmodule"];
+
+function stripStructure(structure, names) {
+  var set = {};
+  for (var i = 0; i < names.length; i++) set[names[i]] = 1;
+  for (var k in structure) {
+    var v = structure[k];
+    if (!Array.isArray(v)) continue;
+    var next = [];
+    for (var j = 0; j < v.length; j++) {
+      if (typeof v[j] === "string" && set[v[j]]) continue;
+      next.push(v[j]);
+    }
+    structure[k] = next;
+  }
+}
+
+function trimMine(root) {
+  if (!IS_GLOBAL_SITE) return 0;
+  var d = root && root.data;
+  if (!d || typeof d !== "object") return 0;
+  var n = 0;
+  var removed = [];
+  var maps = [];
+  if (d.data && typeof d.data === "object") maps.push(d.data);
+  if (d.hierarchyData && typeof d.hierarchyData === "object") maps.push(d.hierarchyData);
+  for (var mi = 0; mi < maps.length; mi++) {
+    var mp = maps[mi];
+    for (var k in mp) {
+      var lk = k.toLowerCase();
+      var hit = false;
+      for (var pi = 0; pi < MINE_DROP_PREFIX.length; pi++) {
+        if (lk.indexOf(MINE_DROP_PREFIX[pi]) === 0) { hit = true; break; }
+      }
+      if (!hit) continue;
+      delete mp[k];
+      removed.push(k);
+      n++;
+    }
+  }
+  if (removed.length > 0 && d.hierarchy && d.hierarchy.structure && typeof d.hierarchy.structure === "object") {
+    stripStructure(d.hierarchy.structure, removed);
+  }
+  return n;
+}
+
+function strToBytes(s) {
+  var a = [];
+  try {
+    var e = unescape(encodeURIComponent(s));
+    for (var i = 0; i < e.length; i++) a.push(e.charCodeAt(i) & 0xff);
+  } catch (err) {
+    for (var j = 0; j < s.length; j++) a.push(s.charCodeAt(j) & 0xff);
+  }
+  return a;
+}
+
 var url = $request.url;
 var raw = bodyToString($response.body);
 var layers = 0;
@@ -104,23 +275,21 @@ while (layers < 3 && text.charAt(0) !== "{") {
   layers++;
 }
 
-var j;
-try {
-  j = JSON.parse(text);
-} catch (e) {
+var j = null;
+try { j = JSON.parse(text); } catch (e) { j = null; }
+
+if (!j || typeof j !== "object") {
   $done({});
-  throw new Error("parse");
+} else {
+  var n = trim(j);
+  var n2 = 0;
+  try { n2 = trimHome(j) + trimMine(j); } catch (e2) {}
+
+  console.log("TAOBAO_TRIM removed=" + n + "+" + n2 + " url=" + url.slice(0, 60));
+
+  var outStr = JSON.stringify(j);
+  for (var L = 0; L < layers; L++) {
+    outStr = b64enc(strToBytes(outStr));
+  }
+  $done({ body: outStr });
 }
-
-var n = trim(j);
-
-console.log("TAOBAO_TRIM removed=" + n + " url=" + url.slice(0, 60));
-
-var outStr = JSON.stringify(j);
-for (var L = 0; L < layers; L++) {
-  var arr = [];
-  for (var i = 0; i < outStr.length; i++) arr.push(outStr.charCodeAt(i) & 0xff);
-  outStr = b64enc(arr);
-}
-
-$done({ body: outStr });
