@@ -45,11 +45,9 @@ function bodyToString(b) {
   return String(b);
 }
 
-var url = $request.url;
 var raw = bodyToString($response.body);
 var layers = 0;
 var text = raw;
-
 while (layers < 3 && text.charAt(0) !== "{") {
   var next = toStr(b64dec(text));
   if (!next || next === text) break;
@@ -67,14 +65,23 @@ try {
 
 var d = j.data;
 if (d && typeof d === "object") {
-  var isVideoTab = d.bottomTabType === "video" || d.displayVideoIcon === "true";
-  if (isVideoTab) {
-    delete d.topRight;
-    delete d.picUrl;
-    delete d.iconStreams;
-    d.displayVideoIcon = "false";
-    d.liveAnimation = "false";
-    d.live = "false";
+  // Hard-reset the video/drama tab icon. Use explicit empty values instead of
+  // delete: some Taobao builds treat a missing field as "keep the cached icon",
+  // while an empty value tells them to drop the promotional cover.
+  d.picUrl = "";
+  d.iconStreams = "[]";
+  d.topRight = {};
+  d.recReason = "";
+  d.recReasonPic = "";
+  d.displayVideoIcon = "false";
+  d.liveAnimation = "false";
+  d.live = "false";
+  d.admissibleTriggers = [];
+  if (Object.prototype.toString.call(d.topTabConfigs) === "[object Array]") {
+    for (var ti = 0; ti < d.topTabConfigs.length; ti++) {
+      var tab = d.topTabConfigs[ti];
+      if (tab && tab.options && tab.options.badge) tab.options.badge = {};
+    }
   }
 }
 

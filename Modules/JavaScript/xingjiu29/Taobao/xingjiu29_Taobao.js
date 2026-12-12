@@ -373,6 +373,17 @@
 
     const tplName = String((sec.template && sec.template.name) || "").toLowerCase();
     if (tplName.includes("wind_vane") || tplName.includes("rank_card") || tplName.includes("billboard") || tplName.includes("feedback_collection")) return true;
+
+    // Tmall super brand day / member day feed cards:
+    // template=recommend_m_r_item_common_ip_image_2024, feedsType=MARKET_ACTIVITY,
+    // x_object_type=xinxiliu_ip. They come with x_ad=0, so the old isGuessItem
+    // check (which looks for x_ad=1) missed them.
+    if (tplName.includes("item_common_ip_image") || tplName.includes("marketing_ip_card")) return true;
+    const feedsType = String(
+      (sec.args && sec.args.utLogMapEdge && sec.args.utLogMapEdge.feedsType) || ""
+    ).toUpperCase();
+    if (feedsType === "MARKET_ACTIVITY") return true;
+
     if (bc.includes("ad_") || bc.includes("_ad") || bc.includes("brand_banner") || bc.includes("marketing_card") || bc.includes("rank") || bc.includes("billboard")) return true;
     if (CFG.hide_home_icon_bar && (bc.includes("icon_and_miniapp") || bc.includes("kingkong") || bc.includes("icon_slider"))) {
       return true;
@@ -436,6 +447,27 @@
     return changed;
   }
 
+  function stripHomeSplash(node) {
+    if (!node || typeof node !== "object") return false;
+    let changed = false;
+    const tvs = node.topViewSplashSection;
+    if (tvs && typeof tvs === "object") {
+      if (Array.isArray(tvs.sections) && tvs.sections.length > 0) {
+        tvs.sections = [];
+        changed = true;
+      }
+      if (tvs.sectionList && Array.isArray(tvs.sectionList) && tvs.sectionList.length > 0) {
+        tvs.sectionList = [];
+        changed = true;
+      }
+      if (tvs.subSection && typeof tvs.subSection === "object" && Object.keys(tvs.subSection).length > 0) {
+        tvs.subSection = {};
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
   function purifyHomeJson(root) {
     let changed = false;
     const hasNewDetail = rawBody.includes("newdetail.taobao.com");
@@ -447,6 +479,7 @@
         for (const branch of ["base", "delta"]) {
           const b = cobj[branch];
           if (!b || typeof b !== "object") continue;
+          if (stripHomeSplash(b)) changed = true;
           if (Array.isArray(b.homePagePopDatas) && b.homePagePopDatas.length > 0) {
             b.homePagePopDatas = [];
             changed = true;
@@ -532,6 +565,7 @@
           }
           b.sections = next;
         }
+        if (stripHomeSplash(cobj)) changed = true;
         if (cobj.ext && typeof cobj.ext === "object") {
           for (const ek of ["pop", "pops", "popData", "floatBar", "bottomBar", "couponFloat", "poplayer", "overlays"]) {
             if (cobj.ext[ek]) {
@@ -543,6 +577,7 @@
       }
     }
     if (root && root.data && typeof root.data === "object") {
+      if (stripHomeSplash(root.data)) changed = true;
       for (const k of ["pop", "pops", "popData", "floatBar", "bottomBar", "couponFloat", "poplayer", "overlays"]) {
         if (root.data[k]) {
           delete root.data[k];
