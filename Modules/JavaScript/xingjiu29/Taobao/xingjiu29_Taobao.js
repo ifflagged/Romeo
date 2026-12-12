@@ -1176,16 +1176,43 @@
           changed = true;
           continue;
         }
-        if (lk.includes("shop_list") && compMap[k] && compMap[k].fields && Array.isArray(compMap[k].fields.list)) {
-          const list = compMap[k].fields.list;
-          const before = list.length;
-          compMap[k].fields.list = list.filter((item) => {
-            const it = collectText(item, 500);
-            if (it.includes("天天抽15元") || it.includes("免单红包") || it.includes("考试季") || it.includes("超低价精选")) return false;
-            return true;
-          });
-          if (compMap[k].fields.list.length !== before) changed = true;
-          continue;
+        if (lk.includes("shop_list") && compMap[k] && compMap[k].fields && typeof compMap[k].fields === "object") {
+          const f = compMap[k].fields;
+          const arrKeys = [];
+          if (Array.isArray(f.list)) arrKeys.push("list");
+          if (Array.isArray(f.items)) arrKeys.push("items");
+          if (arrKeys.length > 0) {
+            for (const ak of arrKeys) {
+              const before = f[ak].length;
+              f[ak] = f[ak].filter((item) => {
+                const it = collectText(item, 700);
+                if (it.includes("天天抽15元") || it.includes("免单红包") || it.includes("考试季") || it.includes("超低价精选")) return false;
+                const ibc = String((item && item.bizCode) || "").toLowerCase();
+                if (ibc === "banner" || ibc.includes("recommend_banner")) return false;
+                const cl = item && item.fields && item.fields.contentList;
+                if (Array.isArray(cl)) {
+                  for (const c of cl) {
+                    if (c && c.feedbackDTO &&
+                        String(c.feedbackDTO.spaceCode || "").toUpperCase() === "ALSC_ELEINDEX_RECOMMEND_BANNER") return false;
+                  }
+                }
+                const selfs = item && item.Self;
+                if (Array.isArray(selfs)) {
+                  let banner = false;
+                  let shop = false;
+                  for (const x of selfs) {
+                    const b = String((x && x.bizCode) || "").toLowerCase();
+                    if (b === "banner") banner = true;
+                    if (b.includes("shop") || b.includes("coupon") || b.includes("cell")) shop = true;
+                  }
+                  if (banner && !shop) return false;
+                }
+                return true;
+              });
+              if (f[ak].length !== before) changed = true;
+            }
+            continue;
+          }
         }
         const txt = collectText(compMap[k], 700);
         if (txt.includes("起送") && txt.includes("月售")) continue;
