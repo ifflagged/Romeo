@@ -977,6 +977,9 @@ AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
 # Poizon
 DOMAIN-SUFFIX,dewu.com,PROXY
 DOMAIN-SUFFIX,poizon.com,PROXY
+# Freshippo
+AND,((DOMAIN,acs-m.freshippo.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+AND,((DOMAIN,acs-m.freshippo.com),(PROTOCOL,QUIC)),REJECT
 # MeetYou
 DOMAIN, ad.seeyouyima.com, REJECT
 DOMAIN, axxd.xmseeyouyima.com, REJECT
@@ -1841,6 +1844,9 @@ request if ${url} ~= /^https:\/\/pan\.baidu\.com\/recommend\/shortseries\/list/i
 ^https?:\/\/app\.dewu\.com\/hacking-growth-app\/v1\/common\/pop\/all-config - reject-dict
 ^https?:\/\/app\.dewu\.com\/hacking-activity\/v1\/landing-page\/adv-bar - reject-dict
 ^https?:\/\/app\.dewu\.com\/sns-act\/v1\/h5\/slidebar\/home - reject-dict
+# Freshippo
+^https?:\/\/acs-m\.freshippo\.com\/ header-replace Accept-Encoding gzip
+^https?:\/\/acs-m\.freshippo\.com\/ header-del available-dictionary Available-Dictionary x-zstd X-Zstd
 # MeetYou
 response if ${url} ~= /^https?:\/\/sub\.seeyouyima\.com\/v\d\/sub\/my_vip/i then response.json.jq(".data={}")
 response if ${url} ~= /^https?:\/\/users\.seeyouyima\.com\/v\d\/wo\?/i then response.json.jq("del(.data.circle)")
@@ -2055,6 +2061,9 @@ http-response ^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querysear
 http-response ^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.querysinglescene\/ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Freshippo/xingjiu29_Freeshippo.js, requires-body=true, binary-body-mode=false, timeout=15, argument=[{mine_hide_member_card},{mine_hide_toolbar}], tag=盒马搜索底纹词
 http-response ^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querymypage\/ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Freshippo/xingjiu29_Freeshippo.js, requires-body=true, binary-body-mode=false, timeout=15, argument=[{mine_hide_member_card},{mine_hide_toolbar}], tag=盒马我的页
 http-response ^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querytabfeedstream\/ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Freshippo/xingjiu29_Freeshippo.js, requires-body=true, binary-body-mode=false, timeout=15, argument=[{mine_hide_member_card},{mine_hide_toolbar}], tag=盒马底部瀑布流
+http-response ^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.queryChannelPage\/ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Freshippo/xingjiu29_Freeshippo.js, requires-body=true, binary-body-mode=false, timeout=15, argument=[{mine_hide_member_card},{mine_hide_toolbar}], tag=盒马新版首页
+http-response ^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querychannelfeedstream\/ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Freshippo/xingjiu29_Freeshippo.js, requires-body=true, binary-body-mode=false, timeout=15, argument=[{mine_hide_member_card},{mine_hide_toolbar}], tag=盒马新版瀑布流
+http-response ^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querynoshopbanner\/ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Freshippo/xingjiu29_Freeshippo.js, requires-body=true, binary-body-mode=false, timeout=15, tag=盒马无店banner
 # meitu-App
 response if ${url} ~= /^https?:\/\/((h5|api)\.xiuxiu|api-sub|api\.posters)\.meitu\.com\/.+\/(vip|user|h\d|center|home)/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/zirawell/meitu-App/zirawell_meitu.js") with tag="meitu", requires_body=true
 

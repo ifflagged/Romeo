@@ -838,6 +838,9 @@ DOMAIN-SUFFIX,realtech-inc.com,DIRECT
 # Poizon
 DOMAIN-SUFFIX,dewu.com,PROXY
 DOMAIN-SUFFIX,poizon.com,PROXY
+# Freshippo
+AND,((DOMAIN,acs-m.freshippo.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
+AND,((DOMAIN,acs-m.freshippo.com),(PROTOCOL,QUIC)),REJECT
 # MeetYou
 DOMAIN,ad.seeyouyima.com,REJECT
 DOMAIN,axxd.xmseeyouyima.com,REJECT
@@ -1317,6 +1320,12 @@ http-request ^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.(?:taobao\.(?!idle)|(?:t
 ^https?:\/\/ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json header-del If-None-Match
 ^https?:\/\/ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json header-del if-modified-since
 ^https?:\/\/ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json header-del If-Modified-Since
+# Freshippo
+http-request ^https?:\/\/acs-m\.freshippo\.com\/ header-replace 'Accept-Encoding' 'gzip'
+http-request ^https?:\/\/acs-m\.freshippo\.com\/ header-del 'available-dictionary'
+http-request ^https?:\/\/acs-m\.freshippo\.com\/ header-del 'Available-Dictionary'
+http-request ^https?:\/\/acs-m\.freshippo\.com\/ header-del 'x-zstd'
+http-request ^https?:\/\/acs-m\.freshippo\.com\/ header-del 'X-Zstd'
 
 [Map Local]
 # HTTPDNS.Block
@@ -1923,6 +1932,9 @@ Poizon = type=http-response, pattern=^https?:\/\/app\.dewu\.com\/(identify-disco
 盒马搜索底纹词 = type=http-response, pattern=^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.querysinglescene\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Freshippo/xingjiu29_Freeshippo.js, requires-body=true, timeout=15, argument=mine_hide_member_card="{{{mine_hide_member_card}}}"&mine_hide_toolbar="{{{mine_hide_toolbar}}}"
 盒马我的页 = type=http-response, pattern=^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querymypage\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Freshippo/xingjiu29_Freeshippo.js, requires-body=true, timeout=15, argument=mine_hide_member_card="{{{mine_hide_member_card}}}"&mine_hide_toolbar="{{{mine_hide_toolbar}}}"
 盒马底部瀑布流 = type=http-response, pattern=^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querytabfeedstream\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Freshippo/xingjiu29_Freeshippo.js, requires-body=true, timeout=15, argument=mine_hide_member_card="{{{mine_hide_member_card}}}"&mine_hide_toolbar="{{{mine_hide_toolbar}}}"
+盒马新版首页 = type=http-response, pattern=^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.queryChannelPage\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Freshippo/xingjiu29_Freeshippo.js, requires-body=true, timeout=15, argument=mine_hide_member_card="{{{mine_hide_member_card}}}"&mine_hide_toolbar="{{{mine_hide_toolbar}}}"
+盒马新版瀑布流 = type=http-response, pattern=^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querychannelfeedstream\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Freshippo/xingjiu29_Freeshippo.js, requires-body=true, timeout=15, argument=mine_hide_member_card="{{{mine_hide_member_card}}}"&mine_hide_toolbar="{{{mine_hide_toolbar}}}"
+盒马无店banner = type=http-response, pattern=^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querynoshopbanner\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Freshippo/xingjiu29_Freeshippo.js, requires-body=true, timeout=15
 # meitu-App
 meitu = type=http-response, pattern=^https?:\/\/((h5|api)\.xiuxiu|api-sub|api\.posters)\.meitu\.com\/.+\/(vip|user|h\d|center|home), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/zirawell/meitu-App/zirawell_meitu.js, requires-body=true, max-size=0
 
