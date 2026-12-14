@@ -458,6 +458,24 @@ function editJsonPayload(root, dp, mode) {
       removed = editJsonPayload(root, dp, 'mytabnew');
     } else if (root.fields && url.indexOf('/mapi/user.bin') !== -1) {
       removed = editJsonPayload(root, dp, 'user');
+    } else if (root.fields && url.indexOf('operationcomponents') !== -1) {
+      for (var oi = 0; oi < root.fields.length; oi++) {
+        var of = root.fields[oi];
+        if (of.hash !== 0x430 || of.value.type !== 0x41) continue;
+        var ob = of.value.children;
+        var obefore = ob.length;
+        of.value.children = ob.filter(function (el) {
+          if (!el || !el.fields) return false;
+          for (var fi = 0; fi < el.fields.length; fi++) {
+            var ff = el.fields[fi];
+            if (ff.hash === 0xe34a && ff.value.type === 0x42) {
+              if (strOf(ff.value, dp) === 'HomePageSideBarSection') return false;
+            }
+          }
+          return true;
+        });
+        removed = obefore - of.value.children.length;
+      }
     } else if (root.fields && url.indexOf('indexmodules') !== -1) {
       for (var ai = 0; ai < root.fields.length; ai++) {
         var af = root.fields[ai];

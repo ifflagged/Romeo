@@ -677,6 +677,8 @@ IP-CIDR,157.255.76.17/32,REJECT,no-resolve
 IP-CIDR,157.255.76.19/32,REJECT,no-resolve
 IP-CIDR,162.14.157.2/32,REJECT,no-resolve
 IP-CIDR,162.14.157.24/32,REJECT,no-resolve
+# Dianping
+AND,((DOMAIN,mapi.dianping.com),(PROTOCOL,QUIC)),REJECT
 # TaobaoFlashPure
 AND,((DOMAIN-SUFFIX,ele.me,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN-SUFFIX,elemecdn.com,extended-matching),(PROTOCOL,QUIC)),REJECT-NO-DROP
@@ -1927,6 +1929,7 @@ PreferencePanes.API = type=http-request, pattern=^https:\/\/(?:biliverse\.github
 # Dianping
 点评-去首页签到入口与顶部频道开关 = type=http-response, pattern=^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/homeframe\.bin, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Dianping/xingjiu29_Dianping-Home.js, requires-body=true, binary-body-mode=true, engine=webview, argument=hide_tab_city="{{{hide_tab_city}}}"&hide_tab_hottopic="{{{hide_tab_hottopic}}}"&hide_tab_nearby="{{{hide_tab_nearby}}}"&hide_tab_follow="{{{hide_tab_follow}}}"
 点评-去点评榜单免费试 = type=http-response, pattern=^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/indexmodules\.bin, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Dianping/xingjiu29_Dianping-Home.js, requires-body=true, binary-body-mode=true, engine=webview
+点评-去首页侧边栏 = type=http-response, pattern=^https?:\/\/mapi\.dianping\.com\/mapi\/dphomepage\/operationcomponents\.bin, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Dianping/xingjiu29_Dianping-Home.js, requires-body=true, binary-body-mode=true, engine=webview
 点评-去我的页四宫格 = type=http-response, pattern=^https?:\/\/mapi\.dianping\.com\/mapi\/mytabfeedpromotev2\.bin, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Dianping/xingjiu29_Dianping-Home.js, requires-body=true, binary-body-mode=true, engine=webview
 点评-去我的页四宫格新版 = type=http-response, pattern=^https?:\/\/mapi\.dianping\.com\/mapi\/mytabfeedpromote\.bin, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Dianping/xingjiu29_Dianping-Home.js, requires-body=true, binary-body-mode=true, engine=webview
 点评-我的页工具与笔记 = type=http-response, pattern=^https?:\/\/mapi\.dianping\.com\/mapi\/getmytabelementsv2\.bin, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Dianping/xingjiu29_Dianping-Home.js, requires-body=true, binary-body-mode=true, engine=webview, argument=my_hide_wallet_row="{{{my_hide_wallet_row}}}"

@@ -16,6 +16,7 @@
     else enabled = toBool($argument, true);
   }
   if (!enabled) { $done({}); return; }
+  console.log("DP_FEED start enabled=" + enabled);
 
   var BODY_B64 =
   'e7nflApdNgDjuSiEyu0/JpedI7bb9PBxbf1hlhnTAazDpq1knFijwl2VDGDlyRNKqysGu98uXeRTGvj+ac76qyWtINDTS8aq' +
@@ -59,7 +60,7 @@
     if (lk === 'zstd-v' || lk === 'content-length' || lk === 'content-encoding') return;
     headers[k] = src[k];
   });
-  // 统一用小写键覆盖管线头，避免大小写重复键
+  
   Object.keys(headers).forEach(function (k) {
     var lk = k.toLowerCase();
     if (lk === 'pragma-compress' || lk === 'pragma-enc' || lk === 'pragma-ser') delete headers[k];
@@ -68,5 +69,6 @@
   headers['pragma-enc'] = 'aes';
   headers['pragma-ser'] = 'dpobject';
 
-  $done({ response: { status: 200, headers: headers, body: b64decode(BODY_B64) } });
+  console.log("DP_FEED done body=" + b64decode(BODY_B64).length);
+  $done({ status: 200, headers: headers, body: b64decode(BODY_B64) });
 })();
