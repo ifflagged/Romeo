@@ -799,6 +799,7 @@ AND,((DOMAIN,rsc-api.ele.me),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO
 AND,((DOMAIN,alsc-config.ele.me),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN,guide-acs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN,acs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,trade-acs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN,openacs.m.taobao.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 DOMAIN,o2oad.elemecdn.com,REJECT-NO-DROP
 DOMAIN,amdc.m.ele.me,REJECT-NO-DROP
@@ -1764,11 +1765,6 @@ response if ${url} ~= /^https?:\/\/zj\.haier\.net\/omssceneapi\/house\/v\d\/reco
 response if ${url} ~= /^https?:\/\/service\.haiersmarthomes\.com\/management\/banner\/getBannerList\?source=4/i then response.body.mock("json", "{}", 200)
 # manmanbuy
 response if ${url} ~= /^https?:\/\/apapia-sqk\.manmanbuy\.com\/index_json\.ashx$/i then response.body.mock("json", "{}", 200)
-# mcd-App
-response if ${url} ~= /^https?:\/\/api\.mcd\.cn\/bff\/portal\/(home\/splash|richpop)/i then response.body.mock("text", "", 200)
-# mcd-Wechat
-response if ${url} ~= /^https?:\/\/api\.mcd\.cn\/bff\/portal\/home\/hotActivity/i then response.body.mock("json", "{}", 200)
-response if ${url} ~= /^https?:\/\/api\.mcd\.cn\/bff\/portal\/richpop/i then response.body.mock("json", "{}", 200)
 # Redirect2Ng
 request if ${url} ~= /^https?:\/\/t.me\/(.+)/i then redirect(307, "tg://resolve?domain=$1")
 # Roborock_remove_ads
@@ -1989,6 +1985,8 @@ response if ${url} ~= /^https?:\/\/zj\.haier\.net\/omsappapi\/resource\/v\d\/get
 # HeiLiao
 response if ${url} ~= /^https?:\/\/(heiliao\.com|18hlw\.com|www\.heiliao\.com|www\.18hlw\.com)\/.*$/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/XiaoMan/HeiLiao/CaoXiaoMann_web-v7.js") with tag="黑料网页去广告", timeout=30, requires_body=true
 response if ${url} ~= /^https:\/\/api(\d+)?\.hlwapi(\d+)?\.com\/api\.php\/api\/index\/(config|userInfo|index|detail)/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/XiaoMan/HeiLiao/CaoXiaoMann_app.js") with tag="黑料App去广告", timeout=30, requires_body=true
+# McDonalds
+http-response ^https:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/McDonalds/xingjiu29_McDonalds.js, requires-body=true, binary-body-mode=false, timeout=10, tag=麦当劳开屏
 # SamsClub
 http-response ^https?:\/\/api-sams\.walmartmobile\.cn\/api\/v\d+\/sams\/ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/SamsClub/xingjiu29_SamsClub.js, requires-body=true, binary-body-mode=false, timeout=10, tag=山姆去广告
 # X_Web

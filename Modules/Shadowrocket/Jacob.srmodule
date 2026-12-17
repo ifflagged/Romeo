@@ -675,6 +675,7 @@ AND,((DOMAIN,rsc-api.ele.me,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,H
 AND,((DOMAIN,alsc-config.ele.me,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN,guide-acs.m.taobao.com,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN,acs.m.taobao.com,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,trade-acs.m.taobao.com,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN,openacs.m.taobao.com,extended-matching),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 DOMAIN,o2oad.elemecdn.com,REJECT-NO-DROP
 DOMAIN,amdc.m.ele.me,REJECT-NO-DROP,extended-matching
@@ -1663,10 +1664,6 @@ mtop\.trip\.hotel\.recommend data-type=text data="{}" status-code=200 header="Co
 ^https?:\/\/zj\.haier\.net\/omssceneapi\/house\/v\d\/recommend\/listByRoom$ data-type=text data=""
 # manmanbuy
 ^https?:\/\/apapia-sqk\.manmanbuy\.com\/index_json\.ashx$ data-type=json data="{}"
-# mcd-App
-^https?:\/\/api\.mcd\.cn\/bff\/portal\/(home\/splash|richpop) data-type=text data=""
-# mcd-Wechat
-^https?:\/\/api\.mcd\.cn\/bff\/portal\/richpop data-type=json data="{}"
 # Roborock_remove_ads
 (?i)^https:\/\/cniot\.roborock\.com\/api\/v1\/activity\/banner\/list$ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 (?i)^https:\/\/cniot\.roborock\.com\/api\/v1\/activity\/latest$ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -1861,6 +1858,8 @@ ehaier = type=http-response, pattern=^https?:\/\/zj\.haier\.net\/omsappapi\/reso
 # HeiLiao
 黑料网页去广告 = type=http-response, pattern=^https?:\/\/(heiliao\.com|18hlw\.com|www\.heiliao\.com|www\.18hlw\.com)\/.*$, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/XiaoMan/HeiLiao/CaoXiaoMann_web-v7.js, requires-body=true, max-size=5242880, timeout=30
 黑料App去广告 = type=http-response, pattern=^https:\/\/api(\d+)?\.hlwapi(\d+)?\.com\/api\.php\/api\/index\/(config|userInfo|index|detail), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/XiaoMan/HeiLiao/CaoXiaoMann_app.js, requires-body=true, max-size=-1, timeout=30
+# McDonalds
+麦当劳开屏 = type=http-response, pattern=^https:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/McDonalds/xingjiu29_McDonalds.js, requires-body=true, timeout=10
 # SamsClub
 山姆去广告 = type=http-response, pattern=^https?:\/\/api-sams\.walmartmobile\.cn\/api\/v\d+\/sams\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/SamsClub/xingjiu29_SamsClub.js, requires-body=true, timeout=10
 # X_Web
