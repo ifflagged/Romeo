@@ -8,8 +8,11 @@
 top_keep_tejia = switch,true,tag=首页顶栏保留「特价」,desc=关闭后移除首页顶栏「特价」标签页（京东「我的 → 设置 → 去广告设置」里保存的设置优先）
 top_keep_new = switch,false,tag=首页顶栏保留「新品」,desc=开启后在首页顶栏加上「新品」标签页
 keep_wallet = switch,false,tag=「我的」页保留钱包,desc=开启后保留京东与京东外卖「我的」页钱包栏（白条 / 金条 / 银行卡 / 钱包）
-# WeChat
-UnblockURLinWeChat_script = switch, true, false, tag = 微信外部链接解锁, desc = 解锁微信外部链接访问限制，跳过中间界面。
+# WeChat.Enhance
+use_cache=input,"0",tag=[外链] 网页快照, desc=[外链] 网页快照\n　├ 1: 开启\n　└ 0: 关闭\n打开 web.archive.org 的网页快照。
+force_redirect=input,"0",tag=[外链] 跳过中间页, desc=[外链] 跳过中间页\n　├ 1: 开启\n　└ 0: 关闭\n个别链接可能循环跳转。
+notify=input,"0",tag=[外链] 跳转通知, desc=[外链] 跳转通知\n　├ 1: 开启\n　└ 0: 关闭\n关闭后不显示任何通知，支付宝链接打不开，被封链接的真实地址也无法从通知里打开。
+wechat_export_key=input,"none",tag=[外链] exportkey, desc=[外链] exportkey\n只有被封链接的地址里没有 exportkey 参数时才需要填。
 # RedNote
 rednote-feedtime = switch, false, true, tag = 首页笔记标题前显示时间, desc = 是否启用首页笔记标题前显示时间
 # ChinaMobile
@@ -194,7 +197,7 @@ IP-CIDR,39.97.128.148/32,REJECT,no-resolve
 IP-CIDR,39.97.130.51/32,REJECT,no-resolve
 DOMAIN,aedns.weixin.qq.com,REJECT
 DOMAIN,dns.weixin.qq.com,REJECT
-DOMAIN, dns.weixin.qq.com.cn, REJECT
+DOMAIN,dns.weixin.qq.com.cn,REJECT
 IP-CIDR,42.81.232.18/32,REJECT,no-resolve
 IP-CIDR,42.187.182.106/32,REJECT,no-resolve
 IP-CIDR,42.187.182.123/32,REJECT,no-resolve
@@ -684,21 +687,16 @@ DOMAIN-SUFFIX,pinduoduo.net,DIRECT
 DOMAIN-SUFFIX,yangkeduo.com,DIRECT
 DOMAIN-SUFFIX,pddpic.com,DIRECT
 DOMAIN-SUFFIX,pddugc.com,DIRECT
-# WeChat
-DOMAIN-SUFFIX, wxs.qq.com, REJECT
-DOMAIN, badjs.weixinbridge.com, REJECT
-DOMAIN, wxsmsdy.video.qq.com, REJECT
-DOMAIN, ads-shopping.shouqianba.com, REJECT
-DOMAIN, ad.maoyan.com, REJECT
-DOMAIN, e.jparking.cn, REJECT
-DOMAIN-SUFFIX, ad.duoduo.link, REJECT
-DOMAIN-SUFFIX, wxsnsdythumb.wxs.qq.com, REJECT
-DOMAIN, et.ykccn.com, REJECT
+# WeChat.Enhance
+DOMAIN-SUFFIX,wxs.qq.com,REJECT
 # wechatAppletGeneral
 DOMAIN-SUFFIX,wxsmsdy.video.qq.com,REJECT
-# Goofish
-DOMAIN-SUFFIX, iyes.youku.com, REJECT
-AND, ((URL-REGEX, "^http:\/\/.+\/amdc\/mobileDispatch"), (USER-AGENT, "%E9%97%B2%E9%B1%BC*")), REJECT
+# XianyuPure
+DOMAIN, adashxgc.ut.taobao.com, REJECT
+DOMAIN, h-adashx.ut.taobao.com, REJECT
+DOMAIN, fourier.taobao.com, REJECT
+DOMAIN, s-gm.mmstat.com, REJECT
+DOMAIN, gm.mmstat.com, REJECT
 # RedNote
 DOMAIN, ads-img-al.xhscdn.com, REJECT
 DOMAIN, ads-img-qc.xhscdn.com, REJECT
@@ -1283,180 +1281,8 @@ response if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.film\.mtopinteg
 response if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.film\.life\.aristotle\.get\//i then response.json.jq("def filter_nodes: map(if .data.componentId? and (.data.componentId | type == \"string\") and (.data.componentId | (contains(\"tpp_banner\") or . == \"tpp_guess_like\")) then empty else .nodes |= (if . then filter_nodes else . end) end); .data.nodes |= (if . then filter_nodes else . end)")
 request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.film\.mtopindependentadvertiseapi\.queryadvertise\//i then reject_dict(200)
 request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.film\.mtopitemadvertiseapi\.queryadvertise\//i then reject_dict(200)
-# WeChat
-request if ${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/(cps_product_info|getappmsgad|jsmonitor|masonryfeed|relatedarticle)\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/relatedsearchword/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/webapi\.qmai\.cn\/web\/catering\/advertising\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/webapi\.qmai\.cn\/web\/cmk-center\/marketing\/canvas\/advert-reach/i then reject(404)
-request if ${url} ~= /^https:\/\/images\.qmai\.cn\/s214925\/2023/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/creditcardapp\.bankcomm\.com\/cnsvPmpaMdbcardWeb\/page\/getGuidePageAds/i then reject(404)
-request if ${url} ~= /^https:\/\/mbmodule-openapi\.paas\.cmbchina\.com\/graphic\/v2\/module\/graphic/i then reject(404)
-request if ${url} ~= /^https:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/modulesAggregated\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/api\/v2\/clientPage\/getHomeLiveInfo$/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/dsp\.fcbox\.com\/adSearch\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/webchatapp\.fcbox\.com\/post\/suggestion\/query$/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/marketingEntrance\/v2\/infoWithItems$/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/webchatapp\.fcbox\.com\/fcboxactivityweb\/marketingEntrance\/info$/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/app\.95504\.net\/app\/json\/page_ad\/initPageAd\?ver=/i then reject(404)
-request if ${url} ~= /^https:\/\/minipro\.95504\.net\/app\/json\/ad\/getPopAdData/i then reject(404)
-request if ${url} ~= /^https:\/\/minipro\.95504\.net\/app\/json\/ad\/getIndexAdData/i then reject(404)
-request if ${url} ~= /^https:\/\/flow\.dmall\.com\/app\/home\/pops/i then reject(404)
-request if ${url} ~= /^https:\/\/api\.yonghuivip\.com\/api\/fp\/homepage\/pop/i then reject(404)
-request if ${url} ~= /^https:\/\/activity\.yonghuivip\.com\/api\/app\/fp\/homepage\/pop/i then reject(404)
-request if ${url} ~= /^https:\/\/activity\.yonghuivip\.com\/api\/\/web\/shensuan\/ad/i then reject(404)
-request if ${url} ~= /^https:\/\/sauron-report\.yonghuivip\.com\/collect/i then reject(404)
-request if ${url} ~= /^https:\/\/res\.pizzahut\.com\.cn\/CRM/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.mcd\.cn\/bff\/portal\/home\/hotActivity/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/3pp\.starbucks\.com\.cn\/wxmem\/popup/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/3pp\.starbucks\.com\.cn\/wxmem\/index\/banner/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/3pp\.starbucks\.com\.cn\/wxmem\/index\/global/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wechat-api\.i-xiaoma\.com\.cn\/app\/v1\/bus\/wechat\/content/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/apiproxy\.zuche\.com\/resource\/carrctapi\/home\/marketing/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/apiproxy\.zuche\.com\/resource\/carrctapi\/home\/page\/advertising/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/miniprogram\.ishansong\.com\/cms\/faq\/query/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/ads\.ishansong\.com\/advert/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/ec\.ems\.com\.cn\/mailAd$/i then reject(404)
-request if ${url} ~= /^https?:\/\/ec\.ems\.com\.cn\/ecr-exp-web\/advert/i then reject(404)
-request if ${url} ~= /^https?:\/\/ump\.ems\.com\.cn\/mailAd$/i then reject(404)
-request if ${url} ~= /^https:\/\/minicap\.caocaokeji\.cn\/advert-bss\/pullAdvert/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/r2\.gzyct\.com\/qrcode\/advert/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/applets\.jtexpress\.com\.cn/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.hellobike\.com\/api\?adx/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.kuaidihelp\.com\/g_order_core\/v2\/mina\/User\/getBannerList/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wxproj\.seeyouyima\.com\/data\/today_tips/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/suyun-guest\.daojia\.com\/api\/kuaigou\/banjia\/review/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/ne\.gdsz\.sinopec\.com\/gateway\/api\/omp\/mt\/appAdvertising/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/qapi\.huolala\.cn\/ads/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/qapi\.huolala\.cn\/home_new_user/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/qapi\.huolala\.cn\/get_service_list/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/appuser-static\.huolala\.cn\/imgs/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/apis\.alenable\.com\/mall\/v1\/api\/mall\/skin\/user\/get/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/apis\.alenable\.com\/ycx\/v1\/api\/adPut/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/dock\.tenchii\.com\/DockCard\/api\/mini\/card\/list/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/customer-app\.sto\.cn\/api\/app\/banner\/banner/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/sto-customer-app\.oss-cn-shanghai\.aliyuncs\.com\/images/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/supplier-api\.imdada\.cn\/fe\/public\/ad\/spot\?forwardServiceName=growth-activity/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/hdgateway\.zto\.com\/getApolloConfig/i then reject(404)
-request if ${url} ~= /^https:\/\/hdgateway\.zto\.com\/track/i then reject(404)
-request if ${url} ~= /^https:\/\/hdgateway\.zto\.com\/getAdInfo/i then reject(404)
-request if ${url} ~= /^https:\/\/hdgateway\.zto\.com\/listJumperShow/i then reject(404)
-request if ${url} ~= /^https:\/\/fscdn\.zto\.com\/fs1/i then reject(404)
-request if ${url} ~= /^https:\/\/mobile-api\.imlaidian\.com\/api\/args/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wxs-weixin\.sd\.zhumanggroup\.com\/api\/v2\/ad/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/s\.jiediankeji\.com\/adv/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/smarket\.dian\.so/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/file\.dian\.so\/c\/leto/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/aag\.enmonster\.com\/apa\/index\/advert\/skin/i then reject(404)
-request if ${url} ~= /^https:\/\/ad\.xiaotucc\.com\/advert/i then reject(404)
-request if ${url} ~= /^https:\/\/api-marketing\.zhinengxiyifang\.cn\/api\/v2\/cloudcode\/wechat\/bid/i then reject(404)
-request if ${url} ~= /^https:\/\/api\.songguo7\.com\/(\w{3})?mp\/v2\/misc\/(toast|user_operate_info|unlock_without_order|unlock_operate_info)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/ccmsupport-sz\.tenpay\.com\/cgi-bin\/common\/ccm_page_element.cgi/i then reject(404)
-request if ${url} ~= /^https:\/\/tm-api\.pin-dao\.cn\/home\/api\/index\/activeConfig\/v2/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/tm-api\.pin-dao\.cn\/home\/api\/resource\/config\/homeBannerNodes/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api-fouth-mem\.huazhu\.com\/api\/rights\/bannerList/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wxapp\.bestwehotel\.com\/gw3\/app-mini\/trip-hotel-banner\/activity\/getActivityInfo/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.bthhotels\.com\/miniapp\/weixin\/v1\/home\/index_banner/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/app\.homeinns\.com\/api\/v6\/indexs/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/app\.homeinns\.com\/api\/v5\/local/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/app\.homeinns\.com\/api\/v5\/index/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/mxsa\.mxbc\.net\/api\/v1\/adinfo\/adplace\/query/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/htwkop\.xiaojukeji\.com\/gateway\?api=cms\.htw\.delivery/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/htwkop\.xiaojukeji\.com\/gateway\?api=hm\.fa\.combineHomepageInfo/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/htwkop\.xiaojukeji\.com\/gateway\?api=hm\.fa\.mallRecommend/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/lawsonapi\.yorentown\.com\/area\/sh-lawson\/app\/v1\/mina\/systemSetting/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/plt\.yorentown\.com\/pltapp\/v1\/banner/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/member\.lxjchina\.com\.cn\/mini-server\/home\/page\/banner/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/cbd-gateway-service-applets\.hualala\.com\/arch\/api\/banner\/QueryBannerImgList/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/alittle-tea\.oss-cn-shanghai\.aliyuncs\.com\/images\/platform\/alittle/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.prod\.dj\.mstand\.cn\/scrm\/app\/mdm\/index\/listAdv\?types/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/gw-passenger-wap\.01zhuanche\.com\/gw-passenger-wap\/zhuanche-passenger-token\/commonSkipToken\/common\/getAdList/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/www\.deppon\.com\/gwapi\/memberService\/eco\/member\/grade\/commonInterface/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/passengerapi\.saicmobility\.com\/(ad\/requestAd|pay\/v1\/queryOpenedCouponPackages)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/passenger\.t3go\.cn\/passenger-activity-api\/notoken\/api\/v1\/resource\/getSource/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/m\.ctrip\.com\/restapi\/soa2\/13916\/tripAds/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/m\.ctrip\.com\/restapi\/soa2\/12673\/queryWeChatHotEvent/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/ad\.maoyan\.com\/api\/position\/detail/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.maoyan\.com\/maoyansh\/api\/mobile\/(hotMatchList|eSportsIps)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/vod-movie\.maoyan\.com\/vod\/video\/onlineMovies\.json/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.maoyan\.com\/maoyansh\/myshow\/ajax\/movie\/wonderShow/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.maoyan\.com\/maoyansh\/myshow\/ajax\/performances\/calendar\/0/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.maoyan\.com\/maoyansh\/myshow\/ajax\/performances\/rob\/main/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.maoyan\.com\/maoyansh\/myshow\/ajax\/celebrityBasicList\/query/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.maoyan\.com\/maoyansh\/myshow\/ajax\/recommend\/performances/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.maoyan\.com\/sns\/common\/feed\/channel\/v2\/list\.json/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.maoyan\.com\/maoyansh\/myshow\/ajax\/ad\/detail/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/mkt-gateway\.tuhu\.cn\/mkt-scene-marketing-service\/api\/scene\/queryScheme/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.hengdianfilm\.com\/\/cinema\/queryAvailableBannerInfo\/2\?cid=/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.hengdianfilm\.com\/\/cinema\/queryAvailableBannerInfo\/4\?cid=/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/tbgapplet\.carlsberg\.asia\/tuborg\/banner\/(loading|index)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/ktt_gateway\/activity\/feeds\/personal_home_page\//i then reject(404)
-request if ${url} ~= /^https:\/\/api\.szbgcx\.cn\/account\/adv\//i then reject(404)
-request if ${url} ~= /^https:\/\/mobile\.12306\.cn\/wxxcx\/openplatform-inner\/miniprogram\/wifiapps\/appFrontEnd\/v2\/lounge\/open-smooth-common\/qrCode\/getAdvInfo$/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/mobile\.12306\.cn\/wxxcx\/openplatform-inner\/miniprogram\/wifiapps\/tourism\/tourismBase\/api\/scenic\/getThemeProduct?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/mobile\.12306\.cn\/wxxcx\/openplatform-inner\/miniprogram\/wifiapps\/appFrontEnd\/v2\/lounge\/open-smooth-common\/carService\/getCivilzedSlogan/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/ucmp\.sf-express\.com\/proxy\/operation-platform\/info-flow-adver\/query/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/ucmp\.sf-express\.com\/proxy\/esgcempcore\/memberGoods\/pointMallService\/goodsList/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/mcs-mimp-web\.sf-express\.com\/mcs-mimp\/integralPlanet\/getCxAdvertiseList/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/ucmp-static\.sf-express\.com\/proxy\/wxbase\/wxTicket\/wxLiveStreamInfo\?pageNo/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/ucmp\.sf-express\.com\/proxy\/esgcempcore\/memberManage\/memberEquity\/queryRecommendEquity/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/ucmp\.sf-express\.com\/proxy\/esgcempcore\/memberActLengthy\/fullGiveActivityService\/fullGiveInfo/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/as\.xiaojukeji\.com\/ep\/as\/conf\?ns=daijia-front&name=/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/daijia\.kuaidadi\.com\/gateway\?api=prado\.cms\.delivery\.batch&apiVe/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/mcsp\.cloudpnr\.com\/api\/miniapp\/popular\/T_MINIAPP$/i then response.json.delete("data")
-response if ${url} ~= /^https:\/\/saas-ad\.cloudpnr\.com\/huifuad-base-api\/api\/tactics\/ad$/i then response.json.delete(["data[0]", "data[1]", "data[2]"])
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/xcxhomeapi\/aggregator\/index/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/mytourapi\/mytrip\/blankflight/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/membermessageuserapi\/message\/list/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/wechatmypubapi\/myInfo\/messageBox/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/membermessageuserapi\/category\/getCategory/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/homemarketapi\/search\/recommend/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/mytourapi\/blankpage\/recommendList/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/wxocbdapi\/adService\/getAd/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/homemarketapi\/aggregator\/index/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/xcxhomeapi\/home\/converge/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/platformpubapi\/customer\/lead\/getInfo/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/mytourapi\/mytrip\/toptips/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/vacation\/webapp\/tailor\/miniHomeConfig/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/wireless\/monitor\/wx\/common\/compressevent/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.17u\.cn\/wechatmypubapi\/myInfo\/listIcons/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/a1d5b283e-wx621112590b635086\.sh\.wxgateway\.com\/xcxhomeapi\/home\/screen/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/mapi\.dianping\.com\/baymax\/adrec\/getrecads/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/mapi\.dianping\.com\/baymax\/getSlotAds/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/rms\.meituan\.com\/api\/v1\/rmsmina\/c\/queryShopPortalInfo\?/i then response.json.delete("data.popUpWindows")
-request if ${url} ~= /^https:\/\/web\.meituan\.com\/api\/miniprogram\/my\/novelZone/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/web\.meituan\.com\/api\/miniprogram\/my\/resources/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/npay\.meituan\.com\/conch\/flow\/mypage-wallet-info/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/web\.meituan\.com\/api\/miniprogram\/index\/popWindow/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/web\.meituan\.com\/api\/miniprogram\/index\/couponInfo/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/web\.meituan\.com\/api\/miniprogram\/index\/cust\/arenaResult/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/web\.meituan\.com\/newUser\/returnMoney\/popWindow/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/npay\.meituan\.com\/conch\/walletv3\/wechat-pop-window/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/defaultword/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/chong\.qq\.com\/tws\/wxmobile\/GetProduct4App\?/i then response.json.jq("del(.respInfo.reserveProductList) | .respInfo.shortcut |= map(select(.name != \"充流量\" and .name != \"领话费券\"))")
-response if ${url} ~= /^https:\/\/chong\.qq\.com\/tws\/wxmobile4app\/GetSecondProduct\?/i then response.json.jq("del(.respInfo.productList) | .respInfo.shortcut |= map(select(.name != \"充流量\" and .name != \"领话费券\"))")
-response if ${url} ~= /^https:\/\/chong\.qq\.com\/tws\/usernumberinfo\/GetUserInfo\?/i then response.json.delete(["data.request.number.markSeat.servicehallOperList", "data.request.number.servicehallOperList", "data.request.number.markSeat.servicehallFuncList", "data.request.number.servicehallFuncList"])
-request if ${url} ~= /^https:\/\/wx\.online-cmcc\.cn\/contactpoint\/customer\/api\/list\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/wx\.10086\.cn\/qwhdhub\/activity\/info/i then reject_dict(200)
-response if ${url} ~= /^https?:\/\/misc-api-prd-mx\.wandafilm\.com\/commend\/common_banner_batch\.api\?bannerInfos=%5B%7B%22cinemaI/i then response.body.replace(/WX_index_mp-&-boxAD/, "fmz200")
-request if ${url} ~= /^https?:\/\/ocrifs\.ejoy\.sinopec\.com\/advertitfs\/advert\/findAdvertInfo/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/gw3\.ykccn\.com\/api\/omp\/mt\/enterpriseWeChatConfig\/app\/queryCityConfig/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/gw3\.ykccn\.com\/api\/omp\/mt\/appAdvertising\/queryAdvertisingByParams/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/gw3\.ykccn\.com\/api\/omp\/mt\/charge\/activity\/package\/newest/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/clubmed\.bd\.clubmedmnp\.com\/miniorder\/api\/basic\/common/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/gugongmini\.dpm\.org\.cn\/gugong_applet\/open-screen/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/service\.haiersmarthomes\.com\/management\/banner\/getBannerList\?source=4/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/cdb\.meituan\.com\/marketing\/source\/getPageSlotList/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/energy\.xiaojukeji\.com\/mission\/api\/page\/activityInfo/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/energy\.xiaojukeji\.com\/mission\/api\/page\/getPageDetail/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/energy\.xiaojukeji\.com\/energy\/hummer\/api\/resource\/display/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/energy\.xiaojukeji\.com\/am\/marketing\/api\/member\/facade\/charge\/personal\/center/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/gateway\.cotticoffee\.com\/cotti-capi\/customer\/position\/adSortList/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/e\.weather\.com\.cn\/weChat\/typhoonNull\.json/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/capis(-\d)?\.didapinche\.com\/adbase/i then reject(404)
-request if ${url} ~= /^https?:\/\/capis(-\d)?\.didapinche\.com\/ad\//i then reject(404)
-request if ${url} ~= /^https?:\/\/adx-cn\.anythinktech\.com\/bid/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/capis(-?\w*)?\.didapinche\.com\/publish\/api\/upgrade/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/www\.didapinche\.com\/app\/adstat\//i then reject(200)
+# WeChat.Enhance
+response if ${url} ~= /^https:\/\/mp\.weixin\.qq\.com\/mp\/((cps_product_info|getappmsgad|jsmonitor|masonryfeed|relatedarticle)\?|relatedsearchword)/i then response.body.mock("text", "{}", 200)
 # wechatAppletGeneral
 request if ${url} ~= /^https?:\/\/(?>webapi|miniapp)\.qmai\.cn\/web\/cmk-center\/marketing\/canvas\/advert/i then reject(200)
 response if ${url} ~= /^https?:\/\/rms\.meituan\.com\/api\/v\d\/rmsmina\/c\/queryPortalInfo/i then response.json.jq(".data.modules |= map(select(.data.advType != true and .name != \"float-window\"))")
@@ -1464,37 +1290,8 @@ response if ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/wapad\/getaddata\?action
 response if ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/wapad\/reportaddata\?action=exposure_report/i then response.body.mock("text", "", 200)
 response if ${url} ~= /^https?:\/\/rms\.meituan\.com\/api\/v\d\/rmsmina\/c\/selectpopuptoshow/i then response.body.mock("json", "{}", 200)
 response if ${url} ~= /^https?:\/\/meal\.2dfire\.com\/shop\/dialog\/get_dialog_info_list/i then response.body.mock("json", "{}", 200)
-# Goofish
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlecommerce\.splash\.ads\//i then reject_dict(200)
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get\//i then response.json.jq(".data.homeTopList = []")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.home\.whale\.modulet\//i then response.json.jq(".data.container.sections |= map(select(.template.name == \"fish_home_miniapp\"))")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\//i then response.json.jq("del(.data)")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.fun\.follow\.feed\.list\//i then response.json.jq(".data.sections|=map(select(.cardType==2001))")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.community\//i then response.json.jq(".data.feedsList |= map(select(.template.name == \"idlefish_home_new_commodity_card\" or .template.name == \"idlefish_home_new_content_card\"))")
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.recommend\.list\//i then reject_dict(200)
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.newitem\.page\//i then response.json.jq(".data.sections |= map(select(.data.clickParam.args.cardType as $ct | $ct != \"banner\" and $ct != \"mamaAD\"))")
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.near\.by\.corner\.info\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\.top\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.buy\.feeds\//i then reject_dict(200)
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.shade\//i then response.json.jq("del(.data)")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.magic\.home\.page\.list\//i then response.json.delete("data.topList")
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.discover\/1\.0/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/1\.0/i then reject(404)
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.trade\.full\.info\//i then response.json.jq(".data.components |= map(select(.render != \"recommendTabVO\"))")
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.resell\.recommendorhotcate\/1\.0/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.idle\.coin\.nextfresh\/1\.0/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.idle\.trade\.item\.recommend\.render\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.detailpage\.search\.shade\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemessage\.user\.query\.top\.resource/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.recommend\.tab/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.group\.myself\.banner\//i then response.json.jq(".data.bannerList = []")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\/2\.0/i then response.json.jq(".data.recommends = [] | .data.items = [] | .data.next = false")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.fun\.follow\.often\.visit\//i then response.json.jq(".data.sections = []")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.circle\.myself\.banner\/1\.0/i then response.json.jq(".data.bannerList = []")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.circle\.visited\/1\.0/i then response.json.jq(".data.visitedCircleList = []")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.activate\.tablist\//i then response.json.jq(".data.tabList = []")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.trade\.order\.render\//i then response.json.jq("del(.data.bottomBarVO.benefitPointAtmosphere) | .data.components |= map(select(.render != \"meanTimeBuyVO\"))")
+# XianyuPure
+^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.(?:idle\.idleadv\.scene\.restore|idle\.mini\.game\.recommend\.user\.profile)\/ mock-response-body data-type=text data="{\"api\":\"\",\"data\":{},\"ret\":[\"SUCCESS::调用成功\"],\"v\":\"1.0\"}" status-code=200
 # RedNote
 request if ${url} ~= /^https?:\/\/ci\.(?:xiaohongshu|rnote)\.com\/system_config\/watermark/i then reject_img(200)
 request if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/surprisebox\/(?:get_style|open|submit_action)/i then reject_dict(200)
@@ -1773,41 +1570,13 @@ http-response ^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDy
 http-request ^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/(?:growth\/nagato\/app\/index\/gather(?:\?|$)|light\/live_tab\/query\/live_red_dot(?:\?|$)|(?:aquarius|flow)\/hungary\/(?:window\/)?global\/) script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/PDDPure/Hey-sayiwanna_PDDPure.v15.js, requires-body=false, timeout=8, tag=拼多多弹窗与红点本地秒空
 http-request ^https?:\/\/(?:m\.pinduoduo\.net|mobile\.yangkeduo\.com)\/pddpure\/ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/PDDPure/Hey-sayiwanna_PDDPure.v15.js, requires-body=false, timeout=10, tag=拼多多去广告设置
 http-response ^https?:\/\/(?:(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/(?:api\/(?:alexa\/(?:homepage\/hub(?:\/[a-z0-9_]+)?|cells\/hub\/v\d+)|philo\/personal\/hub(?:\/[a-z0-9_]+)?|oak\/integration\/render|aristotle\/order_list_v\d+|express\/post\/waybill\/red_packet\/goods_list|caterham\/v\d+\/query\/order_express_group(?:_elder)?|brand-hermes-special-api\/widget\/getall)|order\/[^?]*|search))(?:\?|$) script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/PDDPure/Hey-sayiwanna_PDDPure.v15.js, requires-body=true, timeout=10, tag=拼多多核心页面净化
-# WeChat
-response if ${url} ~= /^https\:\/\/(?:weixin110\.qq|security\.wechat)\.com\/cgi-bin\/mmspamsupport-bin\/newredirectconfirmcgi\?/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_Weixin_external_links_unlock.js") with enable=${UnblockURLinWeChat_script}, tag="[微信]外部链接解锁", requires_body=true
-response if ${url} ~= /^https:\/\/webapi\.qmai\.cn\/web\/catering\/design\/homePage-Config/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_kff.js") with tag="[微信]移除企迈点单系统广告", requires_body=true
-response if ${url} ~= /^https?:\/\/ec\.ems\.com\.cn\/ecr-qry-web\/redis\/pageInfoByChannel/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/zirawell_wechatApplet.js") with tag="[微信]移除EMS中国邮政物流速递广告", requires_body=true
-response if ${url} ~= /^https?:\/\/ump\.ems\.com\.cn\/new-generation-extend\/redis\/pageInfoByChannel/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/zirawell_wechatApplet.js") with tag="[微信]移除EMS中国邮政物流速递广告", requires_body=true
-response if ${url} ~= /^https:\/\/ump\.ems\.com\.cn\/new-generation-extend\/redis\/pageInfoByChannel/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_ems.js") with tag="[微信]移除EMS中国邮政物流速递广告", requires_body=true
-response if ${url} ~= /^https:\/\/mapi\.xiaotucc\.com\/(mall\/main|main_page\/index\/getActivity)/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_xiaotucc.js") with tag="[微信]移除小兔充充广告", requires_body=true
-response if ${url} ~= /^https:\/\/minifm\.maxxipoint\.com\/banner\/list/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_FamilyMart.js") with tag="[微信]移除全家微会员广告", requires_body=true
-response if ${url} ~= /^https:\/\/lawsonapi\.yorentown\.com\/area\/sh-lawson\/app\/v1\/home/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_lawson.js") with tag="[微信]移除罗森点点广告", requires_body=true
-response if ${url} ~= /^https:\/\/miniapp\.sexytea2013\.com\/cms\/slot\/queryByCodes\?codes=INDEX_TOP_BANNER/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_chayanyuese_remove_ads.js") with tag="[微信]移除茶颜悦色广告", requires_body=true
-response if ${url} ~= /^https:\/\/coco-com\.e\.verystar\.net\/v1\/home\/info/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_coco.js") with tag="[微信]移除COCO点单广告", requires_body=true
-response if ${url} ~= /^https:\/\/htwkop\.xiaojukeji\.com\/gateway\?api=hm\.fa\.homeConfig/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_qingju.js") with tag="[微信]移除滴滴青桔广告", requires_body=true
-response if ${url} ~= /^https:\/\/cappapi\.alittle-tea\.com\/open\?method=catering\.set\.ad/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_alittle-tea.js") with tag="[微信]移除一点点+广告", requires_body=true
-response if ${url} ~= /^https:\/\/api\.prod\.dj\.mstand\.cn\/scrm\/mini\/app\/index\/info/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_M_Stand.js") with tag="[微信]移除M Stand广告", requires_body=true
-response if ${url} ~= /^https:\/\/passenger\.t3go\.cn\/(solution\-|common\-)?(passenger\-)?(activity\-|app\-)?api\/notoken\/(trip\/)?api\/(home\/|common\/)?(v[1-3]\/)?(ad\/getNegativescreen|solution\/passenger\/open\/getHomeMenu|leftmenu|getHomeInfoGlobal)/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_T3.js") with tag="[微信]移除T3出行广告", requires_body=true
-response if ${url} ~= /^https:\/\/newton\.gumingnc\.com\/newton-buyer\/newton\/buyer\/(ump|touch|external\/front)/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/kelee_ming.js") with tag="[微信]移除古茗广告", requires_body=true
-response if ${url} ~= /^https:\/\/web\.meituan\.com\/api\/miniprogram\/index\/aggregate/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/ZenmoFeiShi_MeiTuanNoAd.js") with tag="[微信]移除美团广告", requires_body=true
-response if ${url} ~= /^https:\/\/web\.meituan\.com\/api\/miniprogram\/tabbar\/all\/query/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/ZenmoFeiShi_MeiTuanNoAd.js") with tag="[微信]移除美团广告", requires_body=true
-response if ${url} ~= /^https:\/\/web\.meituan\.com\/api\/miniprogram\/my\/novelZone/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/ZenmoFeiShi_MeiTuanNoAd.js") with tag="[微信]移除美团广告", requires_body=true
-response if ${url} ~= /^https:\/\/web\.meituan\.com\/api\/miniprogram\/my\/resources/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/ZenmoFeiShi_MeiTuanNoAd.js") with tag="[微信]移除美团广告", requires_body=true
-response if ${url} ~= /^https:\/\/npay\.meituan\.com\/conch\/flow\/mypage-wallet-info/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/ZenmoFeiShi_MeiTuanNoAd.js") with tag="[微信]移除美团广告", requires_body=true
-response if ${url} ~= /^https:\/\/npay\.meituan\.com\/conch\/verify\/queryInfo/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/ZenmoFeiShi_MeiTuanNoAd.js") with tag="[微信]移除美团广告", requires_body=true
-response if ${url} ~= /^https?:\/\/apis\.folidaymall\.com\/online\/capi\/component\/getPageComponents/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/zirawell_foliday.js") with tag="[微信]移除复游会广告", requires_body=true
-response if ${url} ~= /^https?:\/\/gateway\.cotticoffee\.com\/cotti-capi\/customer\/position\/list$/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/zirawell_cotti.js") with tag="[微信]移除库迪咖啡广告", requires_body=true
-response if ${url} ~= /^https?:\/\/wx\.mygolbs\.com\/WxBusServer\/ApiData\.do/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/WeChat/fmz200_zhangshanggongjiao.js") with tag="[微信]移除掌上公交广告", requires_body=true
+# WeChat.Enhance
+response if ${url} ~= /^https:\/\/(weixin110\.qq|security\.wechat)\.com\/cgi-bin\/mmspamsupport-bin\/newredirectconfirmcgi\?/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/nekosayax/WeChat.Enhance/codeberg_unlock.js", {${use_cache}, ${force_redirect}, ${notify}, ${wechat_export_key}}) with tag="wechat-external-link-unlock", timeout=30, requires_body=true
 # wechatAppletGeneral
 response if ${url} ~= /^https?:\/\/(?>webapi|miniapp)\.qmai\.cn\/web\/(?>catering([0-9]-apiserver)?|cmk-center)\/advertising\/ad\/advertiseInfo/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/zirawell/wechatAppletGeneral/zirawell_qmai.js") with tag="wechatAppletGeneral", requires_body=true
-# Goofish
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh\//i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/Goofish/ishowshu_goofish.js") with tag="[闲鱼]商品信息流广告", requires_body=true
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\//i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/Goofish/ishowshu_goofish.js") with tag="[闲鱼]定位地区页面的信息流广告", requires_body=true
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.idle\.user\.page\.my\.adapter\//i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/Goofish/ishowshu_goofish.js") with tag="[闲鱼]个人主页", requires_body=true
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.circle\.list\//i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/Goofish/ishowshu_goofish.js") with tag="[闲鱼]首页顶部频道菜单", requires_body=true
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.nearby\.itemdetail\.enter\//i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/Goofish/ishowshu_goofish.js") with tag="[闲鱼]商品详情页周边推荐", requires_body=true
-response if ${url} ~= /^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\//i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/Goofish/ishowshu_goofish.js") with tag="[闲鱼]搜索结果信息流广告", requires_body=true
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.flow\.plat\.section\//i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/Goofish/ishowshu_goofish.js") with tag="[闲鱼]同城页横幅广告", requires_body=true
+# XianyuPure
+http-request ^https?:\/\/h5\.m\.goofish\.com\/hey-xianyu-settings script-path = https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/XianyuPure/Hey-sayiwanna_XianyuPure.v5.js, requires-body = true, timeout = 10, tag = Hey闲鱼设置页
+http-response ^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.(?:taobao\.idlecommerce\.splash\.(?:async\.)?ads|taobao\.idlehome\.home\.(?:nextfresh|circle\.list)|taobao\.idle\.local\.home|taobao\.idle\.user\.strategy\.(?:list|get)|idle\.user\.page\.my\.adapter|taobao\.idle\.item\.buy\.feeds|taobao\.idle\.awesome\.detail\.unit|taobao\.idlemtopsearch\.(?:search|search\.shade|item\.search\.activate|search\.activate\.(?:tablist|trendlist)|search\.discover)|taobao\.idle\.ai\.apps\.(?:buyer\.agent\.gray|abtest\.buyer\.assistant\.hit\.check)|taobao\.idlemessage\.(?:super\.top\.session\.query|session\.sync|profile\.notice\.list)|taobao\.idle\.publish\.button\.list)\/ script-path = https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/XianyuPure/Hey-sayiwanna_XianyuPure.v5.js, requires-body = true, timeout = 10, tag = Hey闲鱼！
 # RedNote
 response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/system\/service\/ui\/config\?/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/RedNote/rucu6_xiaohongshu.js") with tag="[小红书]移除整体配置 ui", requires_body=true
 response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/system_service\/config\?/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/RedNote/rucu6_xiaohongshu.js") with tag="[小红书]移除开屏广告 config", requires_body=true
@@ -1956,5 +1725,5 @@ http-response ^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querynosh
 response if ${url} ~= /^https?:\/\/((h5|api)\.xiuxiu|api-sub|api\.posters)\.meitu\.com\/.+\/(vip|user|h\d|center|home)/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/zirawell/meitu-App/zirawell_meitu.js") with tag="meitu", requires_body=true
 
 [MITM]
-hostname = -buy.itunes.apple.com, -gateway.icloud.com, -gateway.icloud.com.cn, -ios.chat.openai.com, -weather-data.apple.com, *.app-monitor.ele.me, *.googlevideo.com, *.httpdns.pro, *.mcdn.bilivideo.cn, *.uve.weibo.com, *.yangjibao.com, 112.53.55.225, 119.29.29.98, 119.29.29.99, 139.199.240.84, 3pp.starbucks.com.cn, a1d5b283e-wx621112590b635086.sh.wxgateway.com, aag.enmonster.com, acs-m.freshippo.com, acs.m.goofish.com, acs.m.taobao.com, activity.yonghuivip.com, ad.12306.cn, ad.maoyan.com, ad.mcloud.139.com, ad.xiaotucc.com, ads.ishansong.com, adtrack.qianwen.com, adx-cn.anythinktech.com, afd.baidu.com, ai.amap.com, ai.s.weibo.com, alittle-tea.oss-cn-shanghai.aliyuncs.com, alsc-buy2.ele.me, alsc-config.ele.me, amap-aos-info-nogw.amap.com, amdc-sibling.alipay.com.cn, amdc.alipay.com, ams-cdn.cdtft.cn, anti-sdk-report.m.jd.com, api-ai.jd.com, api-fouth-mem.huazhu.com, api-marketing.zhinengxiyifang.cn, api-one-wscn.awtmt.com, api-sub.meitu.com, api.biliapi.net, api.bilibili.com, api.hellobike.com, api.hengdianfilm.com, api.kuaidihelp.com, api.live.bilibili.com, api.m.jd.com, api.maoyan.com, api.mcd.cn, api.pinduoduo.com, api.posters.meitu.com, api.prod.dj.mstand.cn, api.songguo7.com, api.szbgcx.cn, api.udache.com, api.vc.bilibili.com, api.wallstcn.com, api.wallstreetcn.com, api.weibo.cn, api.xiuxiu.meitu.com, api.yangkeduo.com, api.yonghuivip.com, api.ys7.com, apimobile.meituan.com, apiproxy.zuche.com, apis.alenable.com, apis.folidaymall.com, app-api.smzdm.com, app-monitor.ele.me, app.10086.cn, app.95504.net, app.biliapi.com, app.biliapi.net, app.bilibili.com, app.dewu.com, app.homeinns.com, app.jf.10086.cn, applets.jtexpress.com.cn, appmsg.umetrip.com, appuser-static.huolala.cn, article-api.smzdm.com, as.xiaojukeji.com, assistify.meituan.com, beta-api.m.jd.com, biliverse.github.io, bkclient.umetrip.com.cn, cache.bydauto.com.cn, cactus.jd.com, capi.lkcoffee.com, cappapi.alittle-tea.com, cbd-gateway-service-applets.hualala.com, ccc-x.jd.com, ccmsupport-sz.tenpay.com, cdb.meituan.com, cdn1.mbs.boc.cn, chong.qq.com, ci.rnote.com, ci.xiaohongshu.com, circle.seeyouyima.com, circle.xmseeyouyima.com, client.app.coc.10086.cn, cltm.jd.com, clubmed.bd.clubmedmnp.com, cm.bilibili.com, coco-com.e.verystar.net, color.jddj.com, common.diditaxi.com.cn, common.seeyouyima.com, conf.diditaxi.com.cn, config-service.seeyouyima.com, creditcardapp.bankcomm.com, ct.xiaojukeji.com, cube.elemecdn.com, customer-app.sto.cn, cy.cloud.ccb.com, daijia.kuaidadi.com, ddpay.xiaojukeji.com, discardrp.umetrip.com, display-sc.miguvideo.com, dns.jd.com, dock.tenchii.com, dp.im.weibo.cn, dsap.jd.com, dsp.fcbox.com, e.jparking.cn, e.weather.com.cn, ec.ems.com.cn, edith.rnote.com, edith.xiaohongshu.com, ele-jarvis.oss-cn-shanghai.aliyuncs.com, elemecdn.com, energy.xiaojukeji.com, ex.m.jd.com, feedguess.meituan.com, file.dian.so, flow.dmall.com, freight.xiaojukeji.com, fscdn.zto.com, fuss10.elemecdn.com, g-acs.m.goofish.com, gab.122.gov.cn, gateway.cotticoffee.com, grpc.biliapi.net, gugongmini.dpm.org.cn, guide-acs.m.taobao.com, gw-passenger-wap.01zhuanche.com, gw.xiaocantech.com, gw3.ykccn.com, h.app.coc.10086.cn, h5.smzdm.com, h5.xiuxiu.meitu.com, h5speed.m.jd.com, h5static.m.jd.com, haojia-api.smzdm.com, haojia-cdn.smzdm.com, haojia.m.smzdm.com, hdgateway.zto.com, home.mi.com, home.umetrip.com, homefront.qunar.com, homepage-api.smzdm.com, httpdns.meituan.com, httpdnsmultiapi.meituan.com, htwkop.xiaojukeji.com, i.ys7.com, image1.ccb.com, imageadv.ccb.com, images.pinduoduo.com, images.qmai.cn, lawsonapi.yorentown.com, m.ctrip.com, m.pinduoduo.net, m.weibo.cn, m.youtube.com, m5-zb.amap.com, m5.amap.com, manga.bilibili.com, manhattan.webapp.xiaojukeji.com, mapi.dianping.com, mapi.weibo.com, mapi.xiaojukeji.com, mapi.xiaotucc.com, mars.jd.com, mbasecc.bas.cmbchina.com, mbasecc.bcs.cmbchina.com, mbmodule-openapi.paas.cmbchina.com, mbs.boc.cn, mcs-mimp-web.sf-express.com, mcsp.cloudpnr.com, mea.meitudata.com, meal.2dfire.com, member.lxjchina.com.cn, miniapp.qmai.cn, miniapp.sexytea2013.com, minicap.caocaokeji.cn, minifm.maxxipoint.com, minipro.95504.net, miniprogram.ishansong.com, misc-api-prd-mx.wandafilm.com, mkt-gateway.tuhu.cn, mllog.jd.com, mobile-api.imlaidian.com, mobile.12306.cn, mobile.yangkeduo.com, mop.meituan.com, mp.weixin.qq.com, mt-personalcenter.meituan.com, mtop.ele.me, music.youtube.com, mxsa.mxbc.net, ne.gdsz.sinopec.com, new.vip.weibo.cn, newton.gumingnc.com, npay.meituan.com, nr-op.elemecdn.com, ocrifs.ejoy.sinopec.com, oss.umetrip.com, p.10086.cn, pan.baidu.com, passenger.t3go.cn, passengerapi.saicmobility.com, perf-lite.m.jd.com, perf.m.jd.com, plt.yorentown.com, policy.jd.com, poplayer.template.alibaba.com, post.m.smzdm.com, pro.m.jd.com, qapi.huolala.cn, qianbao.smzdm.com, r2.gzyct.com, rec.rnote.com, rec.xiaohongshu.com, res.coc.10086.cn, res.pizzahut.com.cn, res.xiaojukeji.com, rms.meituan.com, rsc-api.ele.me, s-api.smzdm.com, s.jiediankeji.com, s.youtube.com, s3.zdmimg.com, saas-ad.cloudpnr.com, saturn.jd.com, sauron-report.yonghuivip.com, sdkmonitor.biz.weibo.com, security.wechat.com, service.haiersmarthomes.com, sgm-w.jd.com, sh.jd.com, shopping.ele.me, slugger.qunar.com, smarket.dian.so, sns.umetrip.com, so.rnote.com, so.xiaohongshu.com, spamblocker-api.zeekstudio.com, startup.umetrip.com, sto-customer-app.oss-cn-shanghai.aliyuncs.com, storage.360buyimg.com, storage.jd.com, sub.seeyouyima.com, supplier-api.imdada.cn, suyun-guest.daojia.com, sytgate.jslife.com.cn, t-dsp.pinduoduo.com, talos-transfer.jd.com, tbgapplet.carlsberg.asia, tkio-redirect.solar-engine.com, tm-api.pin-dao.cn, tqt.weibo.cn, trade.ele.me, triangle.wearemanner.com, ucmp-static.sf-express.com, ucmp.sf-express.com, umehome.umetrip.com, umerp.umetrip.com, umerp.umetrip.com.cn, ump.ems.com.cn, uranus.jd.com, user-api.smzdm.com, users.seeyouyima.com, video-dsp.pddpic.com, vod-movie.maoyan.com, waimai-guide.ele.me, weatherkit.apple.com, web.meituan.com, web.xinyifm.cn, webapi.qmai.cn, webappcfg.paas.cmbchina.com, webchatapp.fcbox.com, wechat-api-dj.mstand.cn, wechat-api.i-xiaoma.com.cn, weibointl.api.weibo.cn, weixin110.qq.com, www.deppon.com, www.didapinche.com, www.rnote.com, www.xiaohongshu.com, www.youtube.com, wx.10086.cn, wx.17u.cn, wx.bthhotels.com, wx.maoyan.com, wx.mygolbs.com, wx.online-cmcc.cn, wxa.wxs.qq.com, wxapp.bestwehotel.com, wximg.wxs.qq.com, wxproj.seeyouyima.com, wxs-weixin.sd.zhumanggroup.com, wxsmw.wxs.qq.com, youtube.com, youtubei-att.googleapis.com, youtubei.googleapis.com, 113.46.225.*, 116.85.*, 117.51.168.*, 120.241.142.*, 120.241.143.*, 123.207.209.*, 162.14.157.*, api*.duolingo.cn, api*.duolingo.com, capis*.didapinche.com, cn-hk-eq-*.bilivideo.com, ios-api-*.duolingo.cn, ios-api-*.duolingo.com, upos-*-mirrorakam.akamaized.net, upos-sz-mirror*.bilivideo.com
+hostname = -buy.itunes.apple.com, -gateway.icloud.com, -gateway.icloud.com.cn, -ios.chat.openai.com, -weather-data.apple.com, *.app-monitor.ele.me, *.googlevideo.com, *.httpdns.pro, *.mcdn.bilivideo.cn, *.uve.weibo.com, *.yangjibao.com, 112.53.55.225, 119.29.29.98, 119.29.29.99, 139.199.240.84, acs-m.freshippo.com, acs.m.goofish.com, acs.m.taobao.com, ad.12306.cn, ad.mcloud.139.com, adtrack.qianwen.com, afd.baidu.com, ai.amap.com, ai.s.weibo.com, alsc-buy2.ele.me, alsc-config.ele.me, amap-aos-info-nogw.amap.com, amdc-sibling.alipay.com.cn, amdc.alipay.com, ams-cdn.cdtft.cn, anti-sdk-report.m.jd.com, api-ai.jd.com, api-one-wscn.awtmt.com, api-sub.meitu.com, api.biliapi.net, api.bilibili.com, api.live.bilibili.com, api.m.jd.com, api.pinduoduo.com, api.posters.meitu.com, api.udache.com, api.vc.bilibili.com, api.wallstcn.com, api.wallstreetcn.com, api.weibo.cn, api.xiuxiu.meitu.com, api.yangkeduo.com, api.ys7.com, apimobile.meituan.com, app-api.smzdm.com, app-monitor.ele.me, app.10086.cn, app.biliapi.com, app.biliapi.net, app.bilibili.com, app.dewu.com, app.jf.10086.cn, appmsg.umetrip.com, article-api.smzdm.com, assistify.meituan.com, beta-api.m.jd.com, biliverse.github.io, bkclient.umetrip.com.cn, cache.bydauto.com.cn, cactus.jd.com, capi.lkcoffee.com, ccc-x.jd.com, cdn1.mbs.boc.cn, ci.rnote.com, ci.xiaohongshu.com, circle.seeyouyima.com, circle.xmseeyouyima.com, client.app.coc.10086.cn, cltm.jd.com, cm.bilibili.com, color.jddj.com, common.diditaxi.com.cn, common.seeyouyima.com, conf.diditaxi.com.cn, config-service.seeyouyima.com, ct.xiaojukeji.com, cube.elemecdn.com, cy.cloud.ccb.com, daijia.kuaidadi.com, ddpay.xiaojukeji.com, discardrp.umetrip.com, display-sc.miguvideo.com, dns.jd.com, dp.im.weibo.cn, dsap.jd.com, e.jparking.cn, edith.rnote.com, edith.xiaohongshu.com, ele-jarvis.oss-cn-shanghai.aliyuncs.com, elemecdn.com, ex.m.jd.com, feedguess.meituan.com, freight.xiaojukeji.com, fuss10.elemecdn.com, g-acs.m.goofish.com, gab.122.gov.cn, grpc.biliapi.net, guide-acs.m.taobao.com, gw.xiaocantech.com, h.app.coc.10086.cn, h5.m.goofish.com, h5.smzdm.com, h5.xiuxiu.meitu.com, h5speed.m.jd.com, h5static.m.jd.com, haojia-api.smzdm.com, haojia-cdn.smzdm.com, haojia.m.smzdm.com, home.mi.com, home.umetrip.com, homefront.qunar.com, homepage-api.smzdm.com, httpdns.meituan.com, httpdnsmultiapi.meituan.com, i.ys7.com, image1.ccb.com, imageadv.ccb.com, images.pinduoduo.com, m.pinduoduo.net, m.weibo.cn, m.youtube.com, m5-zb.amap.com, m5.amap.com, manga.bilibili.com, manhattan.webapp.xiaojukeji.com, mapi.dianping.com, mapi.weibo.com, mapi.xiaojukeji.com, mars.jd.com, mbasecc.bas.cmbchina.com, mbasecc.bcs.cmbchina.com, mbmodule-openapi.paas.cmbchina.com, mbs.boc.cn, mea.meitudata.com, meal.2dfire.com, miniapp.qmai.cn, mllog.jd.com, mobile.12306.cn, mobile.yangkeduo.com, mop.meituan.com, mp.weixin.qq.com, mt-personalcenter.meituan.com, mtop.ele.me, music.youtube.com, new.vip.weibo.cn, nr-op.elemecdn.com, oss.umetrip.com, p.10086.cn, pan.baidu.com, perf-lite.m.jd.com, perf.m.jd.com, policy.jd.com, poplayer.template.alibaba.com, post.m.smzdm.com, pro.m.jd.com, qianbao.smzdm.com, rec.rnote.com, rec.xiaohongshu.com, res.coc.10086.cn, res.xiaojukeji.com, rms.meituan.com, rsc-api.ele.me, s-api.smzdm.com, s.youtube.com, s3.zdmimg.com, saturn.jd.com, sdkmonitor.biz.weibo.com, security.wechat.com, sgm-w.jd.com, sh.jd.com, shopping.ele.me, slugger.qunar.com, sns.umetrip.com, so.rnote.com, so.xiaohongshu.com, spamblocker-api.zeekstudio.com, startup.umetrip.com, storage.360buyimg.com, storage.jd.com, sub.seeyouyima.com, sytgate.jslife.com.cn, t-dsp.pinduoduo.com, talos-transfer.jd.com, tkio-redirect.solar-engine.com, tqt.weibo.cn, trade.ele.me, triangle.wearemanner.com, umehome.umetrip.com, umerp.umetrip.com, umerp.umetrip.com.cn, uranus.jd.com, user-api.smzdm.com, users.seeyouyima.com, video-dsp.pddpic.com, waimai-guide.ele.me, weatherkit.apple.com, web.xinyifm.cn, webapi.qmai.cn, webappcfg.paas.cmbchina.com, wechat-api-dj.mstand.cn, weibointl.api.weibo.cn, weixin110.qq.com, www.rnote.com, www.xiaohongshu.com, www.youtube.com, wxa.wxs.qq.com, wximg.wxs.qq.com, wxsmw.wxs.qq.com, youtube.com, youtubei-att.googleapis.com, youtubei.googleapis.com, 113.46.225.*, 116.85.*, 117.51.168.*, 120.241.142.*, 120.241.143.*, 123.207.209.*, 162.14.157.*, api*.duolingo.cn, api*.duolingo.com, cn-hk-eq-*.bilivideo.com, ios-api-*.duolingo.cn, ios-api-*.duolingo.com, upos-*-mirrorakam.akamaized.net, upos-sz-mirror*.bilivideo.com
 
