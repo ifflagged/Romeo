@@ -969,11 +969,53 @@ DOMAIN-SUFFIX,baihemob.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,shunchangzhixing.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,bwton.com,REJECT-NO-DROP
 IP-CIDR,119.3.254.92/32,REJECT-NO-DROP,no-resolve
+DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT-NO-DROP
+DOMAIN,toblog.ctobsnssdk.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,gdt.qq.com,REJECT-NO-DROP
+DOMAIN,sdk.e.qq.com,REJECT-NO-DROP
+DOMAIN,sdkquic.e.qq.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,beizi.biz,REJECT-NO-DROP
+DOMAIN,open.e.kuaishou.com,REJECT-NO-DROP
+DOMAIN,gdfp.gifshow.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,sigmob.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,tobidad.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,etoolads.cn,REJECT-NO-DROP
+DOMAIN,mobads.baidu.com,REJECT-NO-DROP
+DOMAIN,mobads-logs.baidu.com,REJECT-NO-DROP
+DOMAIN,mobads-pre-config.cdn.bcebos.com,REJECT-NO-DROP
+DOMAIN,wn.pos.baidu.com,REJECT-NO-DROP
+DOMAIN,bgg.baidu.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ubixioe.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,adbiding.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,buluken.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,fancyapi.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,fancydsp.com,REJECT-NO-DROP
+DOMAIN,fancydsp.oss-cn-beijing.aliyuncs.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,richmob.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,ad.gameley.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,1rtb.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,adn-plus.com.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,hubcloud.com.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,zhangyuyidong.cn,REJECT-NO-DROP
+DOMAIN,sd.zhltech.net,REJECT-NO-DROP
+DOMAIN,nexorax.datads.cn,REJECT-NO-DROP
+DOMAIN,webcast-open.douyin.com,REJECT-NO-DROP
+DOMAIN,lf-cdn-tos.bytescm.com,REJECT-NO-DROP
+DOMAIN,vod-license-m.volccdn.com,REJECT-NO-DROP
+DOMAIN,apmplus.volces.com,REJECT-NO-DROP
+DOMAIN,mssdk.volces.com,REJECT-NO-DROP
+DOMAIN,tnc3-alisc1.zijieapi.com,REJECT-NO-DROP
+DOMAIN,dig.bdurl.net,REJECT-NO-DROP
 DOMAIN,sensorsdata.xiaocanapp.com,REJECT-NO-DROP
 DOMAIN,analytics.oceanengine.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,xiaocantech.com,DIRECT
 DOMAIN-SUFFIX,xinyifm.cn,DIRECT
 DOMAIN-SUFFIX,realtech-inc.com,DIRECT
+DOMAIN,fp-it.fengkongcloud.com,DIRECT
+DOMAIN,lbs.map.qq.com,DIRECT
 # YouTube_Ad
 AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
 AND,((DOMAIN,youtubei-att.googleapis.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
@@ -1773,7 +1815,7 @@ http-response ^https?:\/\/(?:weibointl\.api\.weibo\.c(?:n|om)\/portal\.php\?(?:.
 http-response ^https?:\/\/(?:bootpreload\.uve\.weibo\.com\/v\d+\/ad\/preload|sdkapp\.uve\.weibo\.com\/interface\/sdk\/sdkad\.php|wbapp\.uve\.weibo\.com\/(?:preload\/get_ad|wbapplua\/wbpullad\.lua))(?:\?|$) script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/WeiboPure/Hey-sayiwanna_WeiboPure.v28.js, requires-body=true, timeout=8, tag=微博开屏预下载清理
 http-response ^https?:\/\/m\.weibo\.cn\/c\/(?:checkin\/ug\/v2\/signin\/signin|mecard\/cardv3) script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/WeiboPure/Hey-sayiwanna_WeiboPure.v28.js, requires-body=true, timeout=8, tag=微博任务中心去弹窗
 # XiaocanPure
-http-response ^https?:\/\/gw\.xiaocantech\.com\/rpc(?:\?|$) script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/XiaocanPure/Hey-sayiwanna_XiaocanPure.v3.js, requires-body=true, timeout=10, argument=[{kk}], tag=小蚕霸王餐净化
+http-response ^https?:\/\/gw\.xiaocantech\.com\/rpc(?:\?|$) script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/XiaocanPure/Hey-sayiwanna_XiaocanPure.v5.js, requires-body=true, timeout=10, argument=[{kk}], tag=小蚕霸王餐净化
 # YouTube_Ad
 request if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/player\/ad_break(?:\?.*)?$/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/TomCatXue/YouTube_Ad/TomCatXue_youtube_request.js") with tag="[YouTube]广告切片拦截", requires_body=true, binary_body_mode=true
 request if ${url} ~= /^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback(?:\?.*)?$/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/TomCatXue/YouTube_Ad/TomCatXue_youtube_request.js") with tag="[YouTube]初始化播放请求", requires_body=true, binary_body_mode=true
