@@ -639,18 +639,40 @@ DOMAIN,atoken.m.taobao.com,DIRECT
 DOMAIN,ossgw.alicdn.com,DIRECT
 DOMAIN,hudong.alicdn.com,DIRECT
 DOMAIN-SUFFIX,tanx.com,REJECT
-DOMAIN, h-adashx.ut.taobao.com, REJECT
+DOMAIN,h-adashx.ut.taobao.com,REJECT
 DOMAIN,adashbc.ut.taobao.com,REJECT
-DOMAIN, adashxgc.ut.taobao.com, REJECT
+DOMAIN,adashxgc.ut.taobao.com,REJECT
 DOMAIN,mtl.alibaba-inc.com,REJECT
 # WeChat.Enhance
 DOMAIN-SUFFIX,wxs.qq.com,REJECT
 # wechatAppletGeneral
 DOMAIN-SUFFIX,wxsmsdy.video.qq.com,REJECT
 # XianyuPure
-DOMAIN, fourier.taobao.com, REJECT
-DOMAIN, s-gm.mmstat.com, REJECT
-DOMAIN, gm.mmstat.com, REJECT
+AND,((DOMAIN-SUFFIX,goofish.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((DOMAIN,acs.m.goofish.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,g-acs.m.goofish.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+DOMAIN,amdc.m.goofish.com,REJECT-NO-DROP
+DOMAIN,amdc.alibabachengdun.com,REJECT-NO-DROP
+DOMAIN,httpdns.alicdn.com,REJECT-NO-DROP
+IP-CIDR,47.246.103.9/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,47.246.103.10/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,59.82.113.10/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,59.82.113.219/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,59.82.14.161/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,59.82.34.147/32,REJECT-NO-DROP,no-resolve
+URL-REGEX,"^https?:\/\/(?:[0-9]+\.){3}[0-9]+(?::[0-9]+)?\/amdc\/mobileDispatch",REJECT-NO-DROP
+URL-REGEX,"^https?:\/\/\[[0-9a-fA-F:]+\](?::[0-9]+)?\/amdc\/mobileDispatch",REJECT-NO-DROP
+URL-REGEX,"^https?:\/\/amdc\.m\.(?:taobao|goofish)\.com(?::[0-9]+)?\/amdc\/mobileDispatch",REJECT-NO-DROP
+DOMAIN,adashx.m.taobao.com,REJECT-NO-DROP
+DOMAIN,adashxgc.ut.taobao.com,REJECT-NO-DROP
+DOMAIN,h-adashx.ut.taobao.com,REJECT-NO-DROP
+DOMAIN,fourier.taobao.com,REJECT-NO-DROP
+DOMAIN,s-gm.mmstat.com,REJECT-NO-DROP
+DOMAIN,gm.mmstat.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,goofish.com,DIRECT
+IP-CIDR,59.82.113.36/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,59.82.9.241/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,59.82.121.221/32,REJECT-NO-DROP,no-resolve
 # RedNote
 DOMAIN, ads-img-al.xhscdn.com, REJECT
 DOMAIN, ads-img-qc.xhscdn.com, REJECT
@@ -722,6 +744,8 @@ DOMAIN,pgdt.ugdtimg.com,REJECT-NO-DROP
 DOMAIN,adsmind.gdtimg.com,REJECT-NO-DROP
 DOMAIN,adsmind.ugdtimg.com,REJECT-NO-DROP
 DOMAIN,qzs.gdtimg.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,reachmax.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,miaozhen.com,REJECT-NO-DROP
 # sgcc
 DOMAIN,mdap.mpaas.cn-hangzhou.aliyuncs.com,REJECT
 DOMAIN,csc-apm.sgcc.com.cn,REJECT
@@ -1183,6 +1207,9 @@ http-response ^https?:\/\/ai\.amap\.com\/v1\/ai_rec\/home_qs(?:\?|$) script-path
 http-response ^https?:\/\/m5(?:-zb)?\.amap\.com\/ws\/(?:promotion-web\/resource(?:\/home)?|boss\/car\/order\/content_info|shield\/dsp\/profile\/index\/nodefaasv3|faas\/amap-navigation\/main-page-(?:aiqs|assets))(?:\?|$) script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/AmapPure/Hey-sayiwanna_AmapPure.v6.js, requires-body=true, timeout=10, tag=高德打车页我的页首页图层净化
 # umetrip
 response if ${url} ~= /^https?:\/\/(bkclient|umerp|home|umehome|sns|appmsg)\.umetrip\.com(\.cn)?\/gateway\/api\/umetrip\/native(?:\?.*)?$/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/umetrip/xingjiu29_umetrip.js") with timeout=30, requires_body=true, binary_body_mode=true
+# jd_price2
+request if ${url} ~= /^https?:\/\/apapia-sqk-weblogic\.manmanbuy\.com\/baoliao\/center\/menu$/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/githubdulong/jd_price2/wf021325_jd_price.js") with tag="MMMCK_SCRIPT", timeout=60, requires_body=true
+response if ${url} ~= /^https?:\/\/in\.m\.jd\.com\/product\/graphext\/\d+\.html/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/githubdulong/jd_price2/wf021325_jd_price.js") with tag="京东比价", timeout=60, requires_body=true
 # JDPure
 http-request ^https?:\/\/pro\.m\.jd\.com\/jdpure\/ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v23.js, requires-body=false, timeout=10, argument=[{top_keep_tejia},{top_keep_new},{keep_wallet}], tag=京东去广告设置页
 http-request ^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com)\/client\.action\?(?:.*&)?functionId=(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*|cornerCarousel|getBubbleInfo|searchBoxWord|cfc_traces|obtainBffGrowingInfo)(?:&|$) script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v23.js, requires-body=false, timeout=8, tag=京东弹窗与角标本地秒空
@@ -1237,10 +1264,10 @@ response if ${url} ~= /^https:\/\/res\.coc\.10086\.cn\/res\/cdn\/coc1\/fixedPath
 # meitu-App
 response if ${url} ~= /^https?:\/\/((h5|api)\.xiuxiu|api-sub|api\.posters)\.meitu\.com\/.+\/(vip|user|h\d|center|home)/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/zirawell/meitu-App/zirawell_meitu.js") with tag="meitu", requires_body=true
 # TencentVideoAdBlock
-http-request ^https?:\/\/i\.video\.qq\.com\/(?:\?.*)?$ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TencentVideoAdBlock/Hey-sayiwanna_Txvideoad.surge.v1.32.js, requires-body=true, binary-body-mode=true, timeout=10, tag=腾讯视频请求去广告
-http-response ^https?:\/\/(?:i\.video\.qq\.com\/|iacc\.qq\.com\/|config\.ab\.qq\.com\/tab\/GetTabRemoteConfig)(?:\?.*)?$ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TencentVideoAdBlock/Hey-sayiwanna_Txvideoad.surge.v1.32.js, requires-body=true, binary-body-mode=true, timeout=10, tag=腾讯视频二进制去广告
-http-response ^https:\/\/rdelivery\.qq\.com\/v1\/sdkconfig\/get(?:\?.*)?$ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TencentVideoAdBlock/Hey-sayiwanna_Txvideoad.surge.v1.32.js, requires-body=true, timeout=10, tag=腾讯视频配置去广告
+http-request ^https?:\/\/i\.video\.qq\.com\/(?:\?.*)?$ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TencentVideoAdBlock/Hey-sayiwanna_Txvideoad.surge.v1.33.js, requires-body=true, binary-body-mode=true, timeout=10, argument=[{tabbar}], tag=腾讯视频请求去广告
+http-response ^https?:\/\/(?:i\.video\.qq\.com\/|iacc\.qq\.com\/|config\.ab\.qq\.com\/tab\/GetTabRemoteConfig)(?:\?.*)?$ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TencentVideoAdBlock/Hey-sayiwanna_Txvideoad.surge.v1.33.js, requires-body=true, binary-body-mode=true, timeout=10, argument=[{tabbar}], tag=腾讯视频二进制去广告
+http-response ^https:\/\/rdelivery\.qq\.com\/v1\/sdkconfig\/get(?:\?.*)?$ script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TencentVideoAdBlock/Hey-sayiwanna_Txvideoad.surge.v1.33.js, requires-body=true, timeout=10, argument=[{tabbar}], tag=腾讯视频配置去广告
 
 [MITM]
-hostname = -buy.itunes.apple.com, -fairplay.l.qq.com, -gateway.icloud.com, -gateway.icloud.com.cn, -i.vip.iqiyi.com, -ios.chat.openai.com, -weather-data.apple.com, *.gds.alibabadns.com, *.httpdns.pro, *.iqiyi.com, *.l.qq.com, 119.29.29.98, 119.29.29.99, acs.m.goofish.com, acs.m.taobao.com, ad.12306.cn, ad.mcloud.139.com, ai.amap.com, amap-aos-info-nogw.amap.com, amdc-sibling.alipay.com.cn, amdc.alipay.com, ams-cdn.cdtft.cn, anti-sdk-report.m.jd.com, api-ai.jd.com, api-sub.meitu.com, api.m.jd.com, api.pinduoduo.com, api.posters.meitu.com, api.xiuxiu.meitu.com, api.yangkeduo.com, api.ys7.com, app.10086.cn, app.jf.10086.cn, appmsg.umetrip.com, beta-api.m.jd.com, bkclient.umetrip.com.cn, cactus.jd.com, ccc-x.jd.com, cdn1.mbs.boc.cn, ci.rnote.com, ci.xiaohongshu.com, client.app.coc.10086.cn, cltm.jd.com, color.jddj.com, config.ab.qq.com, csc-service.sgcc.com.cn, cy.cloud.ccb.com, discardrp.umetrip.com, display-sc.miguvideo.com, dns.jd.com, dsap.jd.com, edith.rnote.com, edith.xiaohongshu.com, ex.m.jd.com, g-acs.m.goofish.com, gab.122.gov.cn, guide-acs.m.taobao.com, h.app.coc.10086.cn, h5.m.goofish.com, h5.xiuxiu.meitu.com, h5speed.m.jd.com, h5static.m.jd.com, home.umetrip.com, i.video.qq.com, i.ys7.com, iacc.qq.com, image1.ccb.com, imageadv.ccb.com, images.pinduoduo.com, m.pinduoduo.net, m5-zb.amap.com, m5.amap.com, mars.jd.com, mbasecc.bas.cmbchina.com, mbasecc.bcs.cmbchina.com, mbmodule-openapi.paas.cmbchina.com, mbs.boc.cn, mea.meitudata.com, meal.2dfire.com, miniapp.qmai.cn, mllog.jd.com, mobile.12306.cn, mobile.yangkeduo.com, mp.weixin.qq.com, osg-service.sgcc.com.cn, oss.umetrip.com, p.10086.cn, perf-lite.m.jd.com, perf.m.jd.com, policy.jd.com, poplayer.template.alibaba.com, pro.m.jd.com, rdelivery.qq.com, rec.rnote.com, rec.xiaohongshu.com, res.coc.10086.cn, rms.meituan.com, saturn.jd.com, security.wechat.com, sgm-w.jd.com, sh.jd.com, sns.umetrip.com, so.rnote.com, so.xiaohongshu.com, spamblocker-api.zeekstudio.com, startup.umetrip.com, storage.360buyimg.com, storage.jd.com, t-dsp.pinduoduo.com, talos-transfer.jd.com, trade-acs.m.taobao.com, umehome.umetrip.com, umerp.umetrip.com, umerp.umetrip.com.cn, uranus.jd.com, video-dsp.pddpic.com, waimai-guide.ele.me, weatherkit.apple.com, webapi.qmai.cn, webappcfg.paas.cmbchina.com, weixin110.qq.com, www.rnote.com, www.xiaohongshu.com, wxa.wxs.qq.com, wximg.wxs.qq.com, wxsmw.wxs.qq.com
+hostname = -buy.itunes.apple.com, -fairplay.l.qq.com, -gateway.icloud.com, -gateway.icloud.com.cn, -i.vip.iqiyi.com, -ios.chat.openai.com, -weather-data.apple.com, *.gds.alibabadns.com, *.httpdns.pro, *.iqiyi.com, *.l.qq.com, 119.29.29.98, 119.29.29.99, acs.m.goofish.com, acs.m.taobao.com, ad.12306.cn, ad.mcloud.139.com, ai.amap.com, amap-aos-info-nogw.amap.com, amdc-sibling.alipay.com.cn, amdc.alipay.com, ams-cdn.cdtft.cn, anti-sdk-report.m.jd.com, apapia-sqk-weblogic.manmanbuy.com, api-ai.jd.com, api-sub.meitu.com, api.m.jd.com, api.pinduoduo.com, api.posters.meitu.com, api.xiuxiu.meitu.com, api.yangkeduo.com, api.ys7.com, app.10086.cn, app.jf.10086.cn, appmsg.umetrip.com, beta-api.m.jd.com, bkclient.umetrip.com.cn, cactus.jd.com, ccc-x.jd.com, cdn1.mbs.boc.cn, ci.rnote.com, ci.xiaohongshu.com, client.app.coc.10086.cn, cltm.jd.com, color.jddj.com, config.ab.qq.com, csc-service.sgcc.com.cn, cy.cloud.ccb.com, discardrp.umetrip.com, display-sc.miguvideo.com, dns.jd.com, dsap.jd.com, edith.rnote.com, edith.xiaohongshu.com, ex.m.jd.com, g-acs.m.goofish.com, gab.122.gov.cn, guide-acs.m.taobao.com, h.app.coc.10086.cn, h5.m.goofish.com, h5.xiuxiu.meitu.com, h5speed.m.jd.com, h5static.m.jd.com, home.umetrip.com, i.video.qq.com, i.ys7.com, iacc.qq.com, image1.ccb.com, imageadv.ccb.com, images.pinduoduo.com, in.m.jd.com, m.pinduoduo.net, m5-zb.amap.com, m5.amap.com, mars.jd.com, mbasecc.bas.cmbchina.com, mbasecc.bcs.cmbchina.com, mbmodule-openapi.paas.cmbchina.com, mbs.boc.cn, mea.meitudata.com, meal.2dfire.com, miniapp.qmai.cn, mllog.jd.com, mobile.12306.cn, mobile.yangkeduo.com, mp.weixin.qq.com, osg-service.sgcc.com.cn, oss.umetrip.com, p.10086.cn, perf-lite.m.jd.com, perf.m.jd.com, policy.jd.com, poplayer.template.alibaba.com, pro.m.jd.com, rdelivery.qq.com, rec.rnote.com, rec.xiaohongshu.com, res.coc.10086.cn, rms.meituan.com, saturn.jd.com, security.wechat.com, sgm-w.jd.com, sh.jd.com, sns.umetrip.com, so.rnote.com, so.xiaohongshu.com, spamblocker-api.zeekstudio.com, startup.umetrip.com, storage.360buyimg.com, storage.jd.com, t-dsp.pinduoduo.com, talos-transfer.jd.com, trade-acs.m.taobao.com, umehome.umetrip.com, umerp.umetrip.com, umerp.umetrip.com.cn, uranus.jd.com, video-dsp.pddpic.com, waimai-guide.ele.me, weatherkit.apple.com, webapi.qmai.cn, webappcfg.paas.cmbchina.com, weixin110.qq.com, www.rnote.com, www.xiaohongshu.com, wxa.wxs.qq.com, wximg.wxs.qq.com, wxsmw.wxs.qq.com
 
