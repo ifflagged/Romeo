@@ -646,11 +646,14 @@ jobs:
             TOTAL_COUNT=$(echo "$CHANGED_LIST" | grep -c . || true)
             git commit -m "Love from Juliet"
             git push origin HEAD:main
+            sleep 5
 
             # 自动刷新本次发生变更的 jsDelivr 缓存
             echo "$CHANGED_LIST" | while IFS= read -r fpath; do
               if [ -n "$fpath" ] && [ -f "$fpath" ]; then
-                curl -s --max-time 10 "https://purge.jsdelivr.net/gh/${PUBLIC_REPO}@main/${fpath}" > /dev/null || true
+                echo "Purging: $fpath"
+                curl -sS --max-time 15 "https://purge.jsdelivr.net/gh/${PUBLIC_REPO}@main/${fpath}" || true
+                echo ""
               fi
             done
           fi
