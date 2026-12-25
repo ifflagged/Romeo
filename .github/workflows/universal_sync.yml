@@ -275,7 +275,7 @@ jobs:
       # 2. 检出核心逻辑代码仓
       - name: Checkout Logic Scripts
         if: steps.check.outputs.skip != 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: ${{ github.repository_owner }}/ShalalaLala
           path: .remote_logic
@@ -494,7 +494,7 @@ jobs:
 
       # 2. 检出逻辑脚本
       - name: Checkout Logic Scripts
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: ${{ github.repository_owner }}/ShalalaLala
           path: .remote_logic
@@ -502,7 +502,7 @@ jobs:
 
       # 3. 检出当前公开库 (Romeo) 作为推送目标
       - name: Checkout Public Target Repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: ${{ env.PUBLIC_REPO }}
           path: target_romeo
@@ -639,6 +639,7 @@ jobs:
           DATE="$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')"
           HAS_GIT_CHANGES=false
           PURGE_SUMMARY=""
+          rm -f /tmp/purge_summary.txt
 
           if ! git diff --staged --quiet; then
             HAS_GIT_CHANGES=true
@@ -652,7 +653,7 @@ jobs:
             sleep 3
 
             export CHANGED_LIST
-            PURGE_SUMMARY=$(python3 - << 'PYEOF'
+            python3 - << 'PYEOF'
           import json
           import os
           import time
@@ -722,12 +723,11 @@ jobs:
           if failed:
               preview = "\n".join(f"{p} ({err})" for p, err in failed[:5])
               lines.append(f"```\n{preview}\n```")
-          print("SUMMARY::" + "\n".join(lines))
+          with open("/tmp/purge_summary.txt", "w", encoding="utf-8") as f:
+              f.write("\n".join(lines))
           PYEOF
-            )
-            PURGE_SUMMARY=$(echo "$PURGE_SUMMARY" | sed -n 's/^SUMMARY:://p;$!b')
-            # 如果 SUMMARY 含多行，保留从 SUMMARY:: 开始到末尾
-            PURGE_SUMMARY=$(python3 -c 'import sys; t=sys.stdin.read(); print(t.split("SUMMARY::",1)[1].strip() if "SUMMARY::" in t else "")' <<< "$PURGE_SUMMARY")
+
+            PURGE_SUMMARY=$(cat /tmp/purge_summary.txt 2>/dev/null || true)
           fi
 
           MISSING_SUMMARY=""
