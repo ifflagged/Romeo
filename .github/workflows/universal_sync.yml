@@ -1,0 +1,709 @@
+name: Universal Mirror
+
+on:
+  # Scheduled by Cloudflare
+  # schedule:
+  #   - cron: '7 */1 * * *'
+  workflow_dispatch:
+    inputs:
+      run_all:
+        description: '✅ 全部运行：All（抓取全部模块/规则 + 合并同步公开库；取消勾选后下方单项生效）'
+        type: boolean
+        required: false
+        default: true
+      run_engine_module:
+        description: '📦 单项运行：Engine_Module（模块抓取与转换）'
+        type: boolean
+        required: false
+        default: false
+      run_engine_kelee:
+        description: '🔌 单项运行：Engine_Kelee（Kelee 插件抓取与转换）'
+        type: boolean
+        required: false
+        default: false
+      run_engine_ruleset:
+        description: '🛡️ 单项运行：Engine_Ruleset（分流规则抓取与转换）'
+        type: boolean
+        required: false
+        default: false
+      run_merge:
+        description: '🚀 单项运行：Merge（合并模块并同步公开库）'
+        type: boolean
+        required: false
+        default: false
+      target_author:
+        description: '🎯 指定作者过滤（可选，留空处理全部；支持单个或逗号分隔如 AuthorA,AuthorB）'
+        type: string
+        required: false
+        default: ''
+      purge_targets:
+        description: '🗑️ 定向清理私库资产（可选，逗号分隔；填 作者名 删整目录，填 作者名/文件名 删全平台及衍生文件，支持通配符 *）'
+        type: string
+        required: false
+        default: ''
+      prune_upstream_deleted:
+        description: '🧹 清理私库：同步删除上游已移除的模块/规则及衍生文件'
+        type: boolean
+        required: false
+        default: false
+      prune_unused_js:
+        description: '🧹 清理公开库：移除已弃用的旧 JS/JSON/JQ 存根'
+        type: boolean
+        required: false
+        default: false
+      prune_unused_rulesets:
+        description: '🧹 清理公开库：移除私库已不存在的旧 Ruleset 文件'
+        type: boolean
+        required: false
+        default: false
+
+env:
+  PRIVATE_REPO: ${{ github.repository_owner }}/Juliet
+  PRIVATE_BRANCH: main
+  CURRENT_REPO_NAME: Juliet
+  PUBLIC_REPO: ${{ github.repository_owner }}/Romeo
+
+# 防止同仓库多个手动/定时触发的 Workflow 实例同时运行引发底层冲突
+concurrency:
+  group: universal-mirror-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  # 0. 定向清理私库指定作者或指定模块/规则及其全平台衍生文件
+  purge-private:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.purge_targets != ''
+    permissions:
+      contents: write
+    env:
+      PURGE_TARGETS: ${{ github.event.inputs.purge_targets }}
+    steps:
+      - name: Checkout Private Assets
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ env.PRIVATE_REPO }}
+          ref: ${{ env.PRIVATE_BRANCH }}
+          token: ${{ secrets.ACTION_TOKEN }}
+          fetch-depth: 1
+
+      - name: Purge Targeted Assets
+        run: |
+          python3 - << 'PYEOF'
+          import fnmatch
+          import glob
+          import os
+          import shutil
+
+          raw_targets = os.environ.get("PURGE_TARGETS", "").strip()
+          items = [x.strip() for x in raw_targets.split(",") if x.strip()]
+
+          removed_files = 0
+          removed_dirs = 0
+
+          known_exts = {
+              ".sgmodule", ".module", ".plugin", ".lpx", ".srmodule",
+              ".snippet", ".conf", ".js", ".yaml", ".list", ".lsr", ".txt"
+          }
+
+          def remove_path(p):
+              global removed_files, removed_dirs
+              if os.path.isfile(p) or os.path.islink(p):
+                  os.remove(p)
+                  removed_files += 1
+                  print(f"🗑️ Removed file: {p}")
+              elif os.path.isdir(p):
+                  shutil.rmtree(p, ignore_errors=True)
+                  removed_dirs += 1
+                  print(f"🗑️ Removed dir : {p}")
+
+          for item in items:
+              item = item.strip("/")
+              # 安全拦截：防止误输入 * 或 */* 清空全库
+              if not item.strip("*?/"):
+                  print(f"⚠️ Refusing overly broad wildcard pattern: '{item}'")
+                  continue
+
+              if "/" not in item:
+                  # 模式 A：整作者目录清理（支持通配符，如 Author*）
+                  author_pat = item
+                  print(f"🔍 Purging author assets matching: {author_pat}")
+                  for base in ("Modules", "Rulesets"):
+                      for plat_author in glob.glob(os.path.join(base, "*", author_pat)):
+                          remove_path(plat_author)
+                  for js_author in glob.glob(os.path.join("Modules", "JavaScript", author_pat)):
+                      remove_path(js_author)
+              else:
+                  # 模式 B：作者/模块名清理
+                  author_pat, target_pat = item.split("/", 1)
+                  author_pat = author_pat.strip()
+                  target_pat = os.path.basename(target_pat.strip())
+
+                  if not target_pat.strip("*?"):
+                      print(f"⚠️ Refusing overly broad file wildcard: '{item}'")
+                      continue
+
+                  if "*" in target_pat or "?" in target_pat:
+                      # 通配符模式（支持如 Author/BiliBili* 或 Author/*VIP，大小写不敏感）
+                      stem_pat, ext_pat = os.path.splitext(target_pat)
+                      if ext_pat.lower() not in known_exts:
+                          stem_pat = target_pat
+
+                      target_pat_low = target_pat.lower()
+                      stem_pat_low = stem_pat.lower()
+
+                      print(f"🔍 Purging wildcard assets: author='{author_pat}', pattern='{target_pat}' (js_stem='{stem_pat}')")
+                      for base in ("Modules", "Rulesets"):
+                          for author_dir in glob.glob(os.path.join(base, "*", author_pat)):
+                              for sub in ("", "Official", "Beta"):
+                                  search_dir = os.path.join(author_dir, sub) if sub else author_dir
+                                  if not os.path.isdir(search_dir):
+                                      continue
+                                  for fn in os.listdir(search_dir):
+                                      full_p = os.path.join(search_dir, fn)
+                                      if not os.path.isfile(full_p):
+                                          continue
+                                      f_stem, _ = os.path.splitext(fn)
+                                      if fnmatch.fnmatch(fn.lower(), target_pat_low) or fnmatch.fnmatch(f_stem.lower(), stem_pat_low):
+                                          remove_path(full_p)
+
+                      for js_author_dir in glob.glob(os.path.join("Modules", "JavaScript", author_pat)):
+                          if os.path.isdir(js_author_dir):
+                              for sub_name in os.listdir(js_author_dir):
+                                  if fnmatch.fnmatch(sub_name.lower(), stem_pat_low):
+                                      remove_path(os.path.join(js_author_dir, sub_name))
+                  else:
+                      # 精确匹配模式：只匹配 exact_stem + 已知扩展名，不把中间点号当通配符
+                      stem, ext = os.path.splitext(target_pat)
+                      if ext.lower() not in known_exts:
+                          stem = target_pat
+
+                      print(f"🔍 Purging exact asset: author='{author_pat}', stem='{stem}'")
+
+                      for base in ("Modules", "Rulesets"):
+                          for author_dir in glob.glob(os.path.join(base, "*", author_pat)):
+                              for sub in ("", "Official", "Beta"):
+                                  search_dir = os.path.join(author_dir, sub) if sub else author_dir
+                                  if not os.path.isdir(search_dir):
+                                      continue
+                                  for fn in os.listdir(search_dir):
+                                      full_p = os.path.join(search_dir, fn)
+                                      if not os.path.isfile(full_p):
+                                          continue
+                                      f_stem, f_ext = os.path.splitext(fn)
+                                      if f_stem == stem and f_ext.lower() in known_exts:
+                                          remove_path(full_p)
+
+                      for js_author_dir in glob.glob(os.path.join("Modules", "JavaScript", author_pat)):
+                          remove_path(os.path.join(js_author_dir, stem))
+
+          print(f"✅ Purge finished: removed {removed_files} files and {removed_dirs} directories.")
+          PYEOF
+
+      - name: Push Purge Changes to Juliet
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+          [ -d "Modules" ] && git add -A Modules
+          [ -d "Rulesets" ] && git add -A Rulesets
+
+          if git diff --staged --quiet; then
+            echo "ℹ️ No matching files found to purge."
+          else
+            git commit -m "Purge targeted private assets (${PURGE_TARGETS})"
+            git pull --rebase -X theirs origin "${PRIVATE_BRANCH}"
+            git push origin "HEAD:${PRIVATE_BRANCH}"
+            echo "✅ Purged assets pushed to Juliet."
+          fi
+
+  sync-manager:
+    needs: purge-private
+    runs-on: ubuntu-latest
+    if: >-
+      always() && (
+        github.event_name != 'workflow_dispatch' ||
+        inputs.run_all == true ||
+        inputs.run_engine_module == true ||
+        inputs.run_engine_kelee == true ||
+        inputs.run_engine_ruleset == true
+      )
+    permissions:
+      contents: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        author: [
+          Engine_Module,
+          Engine_Kelee,
+          Engine_Ruleset
+        ]
+
+    steps:
+      - name: Check Input
+        id: check
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            should_run=false
+            if [[ "${{ inputs.run_all }}" == "true" ]]; then
+              should_run=true
+            else
+              case "${{ matrix.author }}" in
+                Engine_Module)  [[ "${{ inputs.run_engine_module }}" == "true" ]] && should_run=true ;;
+                Engine_Kelee)   [[ "${{ inputs.run_engine_kelee }}" == "true" ]] && should_run=true ;;
+                Engine_Ruleset) [[ "${{ inputs.run_engine_ruleset }}" == "true" ]] && should_run=true ;;
+              esac
+            fi
+
+            if [[ "$should_run" != "true" ]]; then
+              echo "skip=true" >> $GITHUB_OUTPUT
+            fi
+          fi
+
+      # 1. 检出私库 (Juliet，强制拉取最新分支以包含 purge-private 的清理结果)
+      - name: Checkout Private Assets
+        uses: actions/checkout@v6
+        if: steps.check.outputs.skip != 'true'
+        with:
+          repository: ${{ env.PRIVATE_REPO }}
+          ref: ${{ env.PRIVATE_BRANCH }}
+          token: ${{ secrets.ACTION_TOKEN }}
+          fetch-depth: 1
+
+      # 2. 检出核心逻辑代码仓
+      - name: Checkout Logic Scripts
+        if: steps.check.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/ShalalaLala
+          path: .remote_logic
+          token: ${{ secrets.ACTION_TOKEN }}
+
+      # 3. 运行同步与转换 + 可选清理上游已删除文件
+      - name: Run Sync Script
+        if: steps.check.outputs.skip != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTION_TOKEN: ${{ secrets.ACTION_TOKEN }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          CURRENT_REPO_NAME: ${{ env.CURRENT_REPO_NAME }}
+          PUBLIC_REPO: ${{ env.PUBLIC_REPO }}
+          ENGINE_NAME: ${{ matrix.author }}
+          TARGET_AUTHOR: ${{ github.event.inputs.target_author || '' }}
+          PRUNE_UPSTREAM_DELETED: ${{ github.event.inputs.prune_upstream_deleted || 'false' }}
+        run: |
+          LOGIC_DIR=".remote_logic/Scripts/${CURRENT_REPO_NAME}"
+          target_script="${LOGIC_DIR}/${ENGINE_NAME}.sh"
+          BEFORE_SNAPSHOT="/tmp/before_snapshot_${ENGINE_NAME}.txt"
+
+          if [ ! -f "$target_script" ]; then
+            echo "❌ Script not found: $target_script"
+            exit 1
+          fi
+
+          chmod +x "$target_script"
+          sleep $((RANDOM % 10))
+
+          cat << 'PYEOF' > /tmp/snapshot_before.py
+          import glob
+          import os
+
+          engine = os.environ.get("ENGINE_NAME", "")
+          out_path = os.environ.get("BEFORE_SNAPSHOT", "")
+
+          if engine in ("Engine_Module", "Engine_Kelee"):
+              base_dirs = glob.glob("Modules/*/*/Official")
+              valid_exts = (".sgmodule", ".plugin", ".lpx", ".srmodule", ".snippet", ".conf", ".js", ".yaml")
+          else:
+              base_dirs = glob.glob("Rulesets/*/*/Official")
+              valid_exts = (".list", ".lsr", ".yaml", ".conf", ".txt")
+
+          files_set = set()
+          for d in base_dirs:
+              for root, _, files in os.walk(d):
+                  for fn in files:
+                      if fn.lower().endswith(valid_exts):
+                          files_set.add(os.path.join(root, fn))
+
+          with open(out_path, "w", encoding="utf-8") as f:
+              f.write("\n".join(sorted(files_set)))
+          PYEOF
+
+          BEFORE_SNAPSHOT="$BEFORE_SNAPSHOT" python3 /tmp/snapshot_before.py
+
+          bash "$target_script"
+
+          cat << 'PYEOF' > /tmp/prune_upstream_deleted.py
+          import glob
+          import os
+          import shutil
+          import subprocess
+
+          engine = os.environ.get("ENGINE_NAME", "")
+          before_path = os.environ.get("BEFORE_SNAPSHOT", "")
+          prune_enabled = os.environ.get("PRUNE_UPSTREAM_DELETED", "false").lower() == "true"
+          raw_target_authors = os.environ.get("TARGET_AUTHOR", "").strip()
+          selected_authors = {
+              a.strip().lower() for a in raw_target_authors.split(",") if a.strip()
+          }
+
+          if not prune_enabled:
+              print(f"🛡️ [{engine}] Skipping upstream deleted file cleanup (prune_upstream_deleted=false).")
+              raise SystemExit(0)
+
+          if not before_path or not os.path.exists(before_path):
+              raise SystemExit(0)
+
+          with open(before_path, "r", encoding="utf-8") as f:
+              before_files = {line.strip() for line in f if line.strip()}
+
+          if engine == "Engine_Module":
+              off_dirs = [
+                  d for d in glob.glob("Modules/*/*/Official")
+                  if os.path.basename(os.path.dirname(d)) != "Kelee"
+              ]
+              root_cat = "Modules"
+          elif engine == "Engine_Kelee":
+              off_dirs = glob.glob("Modules/*/Kelee/Official")
+              root_cat = "Modules"
+          else:
+              off_dirs = glob.glob("Rulesets/*/*/Official")
+              root_cat = "Rulesets"
+
+          removed_count = 0
+          for off_dir in off_dirs:
+              author_dir = os.path.dirname(off_dir)
+              author = os.path.basename(author_dir)
+
+              if selected_authors and author.lower() not in selected_authors:
+                  continue
+
+              current_off = {
+                  os.path.join(off_dir, fn)
+                  for fn in os.listdir(off_dir)
+                  if os.path.isfile(os.path.join(off_dir, fn))
+              } if os.path.exists(off_dir) else set()
+
+              dir_before = {p for p in before_files if os.path.dirname(p) == off_dir}
+              if not current_off and dir_before:
+                  print(f"⚠️ [{engine}] Skip pruning {off_dir}: upstream source may have failed (0 files present).")
+                  continue
+
+              try:
+                  git_del = subprocess.check_output(
+                      ["git", "ls-files", "--deleted", "--", off_dir],
+                      text=True,
+                      stderr=subprocess.DEVNULL,
+                  ).splitlines()
+              except Exception:
+                  git_del = []
+
+              for del_off in git_del:
+                  del_off = del_off.strip()
+                  if not del_off:
+                      continue
+                  stem = os.path.splitext(os.path.basename(del_off))[0]
+                  safe_stem = glob.escape(stem)
+                  derived_cands = (
+                      glob.glob(os.path.join(author_dir, f"{safe_stem}.*"))
+                      + glob.glob(os.path.join(author_dir, "Beta", f"{safe_stem}.*"))
+                  )
+                  for cand in derived_cands:
+                      if os.path.isfile(cand):
+                          os.remove(cand)
+                          removed_count += 1
+
+                  if root_cat == "Modules":
+                      js_sub = os.path.join("Modules", "JavaScript", author, stem)
+                      if os.path.isdir(js_sub):
+                          shutil.rmtree(js_sub, ignore_errors=True)
+                          removed_count += 1
+
+                  print(f"🗑️ [{engine}] Removed upstream-deleted asset: {del_off}")
+
+          print(f"🧹 [{engine}] Upstream cleanup completed. Removed {removed_count} obsolete files/dirs.")
+          PYEOF
+
+          BEFORE_SNAPSHOT="$BEFORE_SNAPSHOT" python3 /tmp/prune_upstream_deleted.py
+
+      # 4. 将生成的中间资产推送到私库 Juliet（支持并发冲突自动消解）
+      - name: Push to Juliet
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+          [ -d "Modules" ] && git add -A Modules
+          [ -d "Rulesets" ] && git add -A Rulesets
+
+          if git diff --staged --quiet; then
+            echo "No changes to commit in private assets."
+          else
+            git commit -m "sync: update ${{ matrix.author }} assets"
+            PUSH_SUCCESS=false
+            for i in {1..8}; do
+              if ! git pull --rebase -X theirs origin "${PRIVATE_BRANCH}"; then
+                echo "⚠️ Rebase failed on attempt $i, aborting rebase state..."
+                git rebase --abort 2>/dev/null || true
+                sleep $((RANDOM % 4 + 2))
+                continue
+              fi
+
+              if git push origin "HEAD:${PRIVATE_BRANCH}"; then
+                echo "✅ Successfully pushed ${{ matrix.author }} assets on attempt $i."
+                PUSH_SUCCESS=true
+                break
+              else
+                echo "⚠️ Push rejected on attempt $i, retrying..."
+                sleep $((RANDOM % 5 + 2))
+              fi
+            done
+
+            if [ "$PUSH_SUCCESS" = false ]; then
+              echo "❌ Failed to push ${{ matrix.author }} assets after 8 attempts."
+              exit 1
+            fi
+          fi
+
+  final-merge:
+    needs: [purge-private, sync-manager]
+    if: >-
+      always() && (
+        github.event_name != 'workflow_dispatch' ||
+        inputs.run_all == true ||
+        inputs.run_merge == true
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      REPO_OWNER: ${{ github.repository_owner }}
+      PRUNE_UNUSED_JS: ${{ github.event.inputs.prune_unused_js || 'false' }}
+      PRUNE_UNUSED_RULESETS: ${{ github.event.inputs.prune_unused_rulesets || 'false' }}
+    steps:
+      # 1. 检出私库 Juliet（强制拉取最新分支提交）
+      - name: Checkout Private Assets
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ env.PRIVATE_REPO }}
+          ref: ${{ env.PRIVATE_BRANCH }}
+          token: ${{ secrets.ACTION_TOKEN }}
+          fetch-depth: 1
+
+      # 2. 检出逻辑脚本
+      - name: Checkout Logic Scripts
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/ShalalaLala
+          path: .remote_logic
+          token: ${{ secrets.ACTION_TOKEN }}
+
+      # 3. 检出当前公开库 (Romeo) 作为推送目标
+      - name: Checkout Public Target Repo
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.PUBLIC_REPO }}
+          path: target_romeo
+          token: ${{ github.token }}
+
+      # 4. 在本地完成合并，并精准对齐 Process_JS.py 同步存根到公开库
+      - name: Run Merge and Assemble
+        run: |
+          pip install -q requests
+          rm -f /tmp/merge_missing_report.txt
+
+          LOGIC_DIR=".remote_logic/Scripts/${CURRENT_REPO_NAME}"
+          PY_SCRIPT="${LOGIC_DIR}/Remote-Merge-Modules-Romeo.py"
+          chmod +x "$PY_SCRIPT"
+
+          for file in "${LOGIC_DIR}"/Links/Merge-Modules-*.txt; do
+            if [ -e "$file" ]; then
+              echo "🔥 Merging: $file"
+              python3 "$PY_SCRIPT" "$file" "." &
+            fi
+          done
+          wait
+
+          cat << 'PYEOF' > /tmp/sync_referenced_js.py
+          import glob
+          import os
+          import re
+          import shutil
+          import urllib.parse
+
+          public_repo = os.environ.get("PUBLIC_REPO", "").strip()
+          prune_unused = os.environ.get("PRUNE_UNUSED_JS", "false").lower() == "true"
+
+          merged_files = []
+          for plat in ["Surge", "Loon", "Shadowrocket"]:
+              merged_files.extend(glob.glob(f"Modules/{plat}/*.*"))
+
+          repo_escaped = re.escape(public_repo)
+          pattern = re.compile(
+              rf"https?://(?:github\.com/{repo_escaped}/raw/main|raw\.githubusercontent\.com/{repo_escaped}/main)/(Modules/JavaScript/[^\r\n,\"'\);<>]+)",
+              re.IGNORECASE,
+          )
+
+          referenced_assets = set()
+          for mf in merged_files:
+              if not os.path.isfile(mf):
+                  continue
+              with open(mf, "r", encoding="utf-8", errors="ignore") as f:
+                  content = f.read()
+              for match in pattern.findall(content):
+                  clean_rel = urllib.parse.unquote(match.split("?")[0].split("#")[0]).strip()
+                  referenced_assets.add(clean_rel)
+
+          target_js_root = os.path.join("target_romeo", "Modules", "JavaScript")
+
+          if prune_unused and os.path.exists(target_js_root):
+              removed = 0
+              for root, _, files in os.walk(target_js_root):
+                  for fname in files:
+                      full_p = os.path.join(root, fname)
+                      rel_to_romeo = os.path.relpath(full_p, start="target_romeo").replace("\\", "/")
+                      if rel_to_romeo not in referenced_assets:
+                          os.remove(full_p)
+                          removed += 1
+              for root, dirs, files in os.walk(target_js_root, topdown=False):
+                  if not dirs and not files:
+                      os.rmdir(root)
+              print(f"🧹 Pruned {removed} deprecated assets from public repo.")
+          else:
+              print("🛡️ Keeping existing historical assets in public repo (prune_unused_js=false).")
+
+          copied = 0
+          for rel_path in sorted(referenced_assets):
+              if os.path.isfile(rel_path):
+                  dest_path = os.path.join("target_romeo", rel_path)
+                  os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+                  shutil.copy2(rel_path, dest_path)
+                  copied += 1
+              else:
+                  print(f"⚠️ Referenced asset not found in private repo: {rel_path}")
+
+          print(
+              f"📦 Synced {copied} referenced JS/JSON/JQ assets to public repo "
+              f"(out of {len(referenced_assets)} unique references)."
+          )
+          PYEOF
+
+          python3 /tmp/sync_referenced_js.py
+
+          # 同步 Rulesets 到公开库（可选清理已删除的旧规则集）
+          if [ -d "Rulesets" ]; then
+            mkdir -p target_romeo/Rulesets
+            if [ "${PRUNE_UNUSED_RULESETS}" = "true" ]; then
+              echo "🧹 Syncing Rulesets with --delete (prune_unused_rulesets=true)."
+              rsync -a --delete Rulesets/ target_romeo/Rulesets/
+            else
+              echo "🛡️ Syncing Rulesets without deleting historical files (prune_unused_rulesets=false)."
+              rsync -a Rulesets/ target_romeo/Rulesets/
+            fi
+          fi
+
+          # 将合并后的最终模块复制到公开库 target_romeo/Modules/
+          for plat in Surge Loon Shadowrocket; do
+            if [ -d "Modules/$plat" ]; then
+              mkdir -p "target_romeo/Modules/$plat"
+              cp -f Modules/$plat/*.* target_romeo/Modules/$plat/ 2>/dev/null || true
+            fi
+          done
+
+      # 5. 保存合并成品快照到私库 (Juliet)
+      - name: Save Merged Assets to Juliet
+        run: |
+          git config --global user.name "${REPO_OWNER:-GitHub-Actions}"
+          git config --global user.email "${REPO_OWNER:-actions}@users.noreply.github.com"
+          git add -f Modules/Surge/*.* Modules/Loon/*.* Modules/Shadowrocket/*.* 2>/dev/null || true
+          if ! git diff --staged --quiet; then
+            git commit -m "Save merged module snapshots"
+            git pull --rebase -X theirs origin "${PRIVATE_BRANCH}"
+            git push origin "HEAD:${PRIVATE_BRANCH}"
+          fi
+
+      # 6. 推送最终成品到公开库 (Romeo) 并发送 TG 通知（含变更与缺失告警）
+      - name: Push Merged Assets to Romeo
+        working-directory: target_romeo
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          git config --global user.name "${REPO_OWNER:-GitHub-Actions}"
+          git config --global user.email "${REPO_OWNER:-actions}@users.noreply.github.com"
+          [ -d "Modules" ] && git add -A Modules
+          [ -d "Rulesets" ] && git add -A Rulesets
+
+          DATE="$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')"
+          HAS_GIT_CHANGES=false
+
+          if ! git diff --staged --quiet; then
+            HAS_GIT_CHANGES=true
+            CHANGED_FILES=$(git diff --staged --name-status | head -n 25)
+            TOTAL_COUNT=$(git diff --staged --name-only | wc -l | tr -d ' ')
+            git commit -m "Love from Juliet"
+            git push origin HEAD:main
+          fi
+
+          MISSING_SUMMARY=""
+          MISSING_COUNT=0
+          if [ -f /tmp/merge_missing_report.txt ] && [ -s /tmp/merge_missing_report.txt ]; then
+            UNIQUE_MISSING=$(sort -u /tmp/merge_missing_report.txt)
+            MISSING_COUNT=$(echo "$UNIQUE_MISSING" | grep -c . || true)
+            MISSING_PREVIEW=$(echo "$UNIQUE_MISSING" | head -n 15)
+            MISSING_SUMMARY="
+          ⚠️ *合并缺失告警（\`${MISSING_COUNT}\` 项）：*
+          \`\`\`
+          ${MISSING_PREVIEW}
+          \`\`\`"
+            if [ "$MISSING_COUNT" -gt 15 ]; then
+              MISSING_SUMMARY="${MISSING_SUMMARY}
+          _...等共 ${MISSING_COUNT} 项缺失_"
+            fi
+          fi
+
+          if [[ -n "$TG_BOT_TOKEN" && -n "$TG_CHAT_ID" ]] && [[ "$HAS_GIT_CHANGES" == "true" || "$MISSING_COUNT" -gt 0 ]]; then
+            if [[ "$HAS_GIT_CHANGES" == "true" ]]; then
+              MSG="🚀 *Romeo 资产更新通知*
+          ⏰ 时间：\`${DATE}\`
+          📦 变更数量：\`${TOTAL_COUNT}\` 个文件
+
+          📝 *变更明细：*
+          \`\`\`
+          ${CHANGED_FILES}
+          \`\`\`"
+              if [ "$TOTAL_COUNT" -gt 25 ]; then
+                MSG="${MSG}
+          _...等共 ${TOTAL_COUNT} 个文件_"
+              fi
+              MSG="${MSG}${MISSING_SUMMARY}"
+            else
+              MSG="⚠️ *Romeo 合并缺失诊断提醒*
+          ⏰ 时间：\`${DATE}\`
+          📦 本次无新增/变更文件推送${MISSING_SUMMARY}"
+            fi
+
+            curl -s -X POST "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" \
+              -d chat_id="$TG_CHAT_ID" \
+              -d parse_mode="Markdown" \
+              --data-urlencode text="$MSG" > /dev/null
+          fi
+
+  cleanup:
+    needs: final-merge
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      issues: write
+      contents: read
+    steps:
+      - name: Delete old workflow runs
+        uses: Mattraks/delete-workflow-runs@v2
+        with:
+          token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          retain_days: 3
+          keep_minimum_runs: 1
