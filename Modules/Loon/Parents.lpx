@@ -661,6 +661,7 @@ DOMAIN-SUFFIX,wxsmsdy.video.qq.com,REJECT
 AND,((DOMAIN-SUFFIX,goofish.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN,acs.m.goofish.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN,g-acs.m.goofish.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,h5.m.goofish.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 DOMAIN,amdc.m.goofish.com,REJECT-NO-DROP
 DOMAIN,amdc.alibabachengdun.com,REJECT-NO-DROP
 DOMAIN,httpdns.alicdn.com,REJECT-NO-DROP
@@ -1275,8 +1276,8 @@ response if ${url} ~= /^https:\/\/(weixin110\.qq|security\.wechat)\.com\/cgi-bin
 # wechatAppletGeneral
 response if ${url} ~= /^https?:\/\/(?>webapi|miniapp)\.qmai\.cn\/web\/(?>catering([0-9]-apiserver)?|cmk-center)\/advertising\/ad\/advertiseInfo/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/zirawell/wechatAppletGeneral/zirawell_qmai.js") with tag="wechatAppletGeneral", requires_body=true
 # XianyuPure
-http-request ^https?:\/\/h5\.m\.goofish\.com\/hey-xianyu-settings script-path = https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/XianyuPure/Hey-sayiwanna_XianyuPure.v8.js, requires-body = false, timeout = 10, tag = Hey闲鱼设置页
-http-response ^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.(?:taobao\.idlecommerce\.splash\.(?:async\.)?ads|taobao\.idlehome\.home\.(?:nextfresh|circle\.list)|taobao\.idle\.local\.home|taobao\.idle\.user\.strategy\.(?:list|get)|idle\.user\.page\.my\.adapter|taobao\.idle\.item\.buy\.feeds|taobao\.idle\.awesome\.detail\.unit|taobao\.idlemtopsearch\.(?:search|search\.shade|item\.search\.activate|search\.activate\.(?:tablist|trendlist)|search\.discover)|taobao\.idle\.ai\.apps\.(?:buyer\.agent\.gray|abtest\.buyer\.assistant\.hit\.check)|taobao\.idlemessage\.(?:super\.top\.session\.query|session\.sync|profile\.notice\.list)|taobao\.idle\.publish\.button\.list)\/ script-path = https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/XianyuPure/Hey-sayiwanna_XianyuPure.v8.js, requires-body = true, timeout = 10, tag = Hey闲鱼！
+http-request ^https?:\/\/h5\.m\.goofish\.com\/hey-xianyu-settings script-path = https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/XianyuPure/Hey-sayiwanna_XianyuPure.v9.js, requires-body = false, timeout = 10, tag = Hey闲鱼设置页
+http-response ^https?:\/\/(?:g-)?acs\.m\.goofish\.com\/gw\/mtop\.(?:taobao\.idlecommerce\.splash\.(?:async\.)?ads|taobao\.idlehome\.home\.(?:nextfresh|circle\.list)|taobao\.idle\.local\.home|taobao\.idle\.user\.strategy\.(?:list|get)|idle\.user\.page\.my\.adapter|taobao\.idle\.item\.buy\.feeds|taobao\.idle\.awesome\.detail\.unit|taobao\.idlemtopsearch\.(?:search|search\.shade|item\.search\.activate|search\.activate\.(?:tablist|trendlist)|search\.discover)|taobao\.idle\.ai\.apps\.(?:buyer\.agent\.gray|abtest\.buyer\.assistant\.hit\.check)|taobao\.idlemessage\.(?:super\.top\.session\.query|session\.sync|profile\.notice\.list)|taobao\.idle\.publish\.button\.list)\/ script-path = https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/XianyuPure/Hey-sayiwanna_XianyuPure.v9.js, requires-body = true, timeout = 10, tag = Hey闲鱼！
 # RedNote
 response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/system\/service\/ui\/config\?/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/RedNote/rucu6_xiaohongshu.js") with tag="[小红书]移除整体配置 ui", requires_body=true
 response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/system_service\/config\?/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/sooyaaabo/RedNote/rucu6_xiaohongshu.js") with tag="[小红书]移除开屏广告 config", requires_body=true
