@@ -1133,7 +1133,7 @@ DOMAIN,buryingapi.xiaocantech.com,DIRECT
 DOMAIN,sensorsdata.xiaocanapp.com,DIRECT
 DOMAIN-SUFFIX,baihemob.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,shunchangzhixing.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,bwton.com,REJECT-NO-DROP
+DOMAIN,adimage.bwton.com,REJECT-NO-DROP
 IP-CIDR,119.3.254.92/32,REJECT-NO-DROP,no-resolve
 DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT-NO-DROP
@@ -1177,8 +1177,6 @@ DOMAIN-SUFFIX,zhangyuyidong.cn,REJECT-NO-DROP
 DOMAIN,sd.zhltech.net,REJECT-NO-DROP
 DOMAIN,nexorax.datads.cn,REJECT-NO-DROP
 DOMAIN,webcast-open.douyin.com,REJECT-NO-DROP
-DOMAIN,lf-cdn-tos.bytescm.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,volccdn.com,REJECT-NO-DROP
 DOMAIN,apmplus.volces.com,REJECT-NO-DROP
 DOMAIN,dig.bdurl.net,REJECT-NO-DROP
 DOMAIN,zxid-m.mobileservice.cn,REJECT-NO-DROP
@@ -2013,7 +2011,7 @@ http-response ^https?:\/\/(?:bootpreload\.uve\.weibo\.com\/v\d+\/ad\/preload|sdk
 http-response ^https?:\/\/m\.weibo\.cn\/c\/(?:checkin\/ug\/v2\/signin\/signin|mecard\/cardv3) script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/WeiboPure/Hey-sayiwanna_WeiboPure.v28.js, requires-body=true, timeout=8, tag=微博任务中心去弹窗
 # XiaocanPure
 http-request ^https?:\/\/(?:(?:tm\.sigmob\.cn|c\.tobidad\.cn|c\.etoolads\.cn)\/strategy\/|api-access\.pangolin-sdk-toutiao(?:-b|1)?\.com\/api\/ad\/union\/(?:mediation\/exchange|sdk\/get_ads)\/) script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/XiaocanPure/Hey-sayiwanna_XiaocanPure.Gate.v13.js, requires-body=false, timeout=5, tag=小蚕开屏收起时机
-http-response ^https?:\/\/gw\.xiaocantech\.com\/rpc(?:\?|$) script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/XiaocanPure/Hey-sayiwanna_XiaocanPure.v16.js, requires-body=true, timeout=8, argument=[{kk},{jg}], tag=小蚕去广告
+http-response ^https?:\/\/gw\.xiaocantech\.com\/rpc(?:\?|$) script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/XiaocanPure/Hey-sayiwanna_XiaocanPure.v17.js, requires-body=true, timeout=8, argument=[{kk},{jg}], tag=小蚕去广告
 # YouTube_Ad
 request if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/player\/ad_break(?:\?.*)?$/i then script("https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/TomCatXue/YouTube_Ad/TomCatXue_youtube_request.js") with tag="[YouTube]广告切片拦截", requires_body=true, binary_body_mode=true
 request if ${url} ~= /^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback(?:\?.*)?$/i then script("https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/TomCatXue/YouTube_Ad/TomCatXue_youtube_request.js") with tag="[YouTube]初始化播放请求", requires_body=true, binary_body_mode=true
