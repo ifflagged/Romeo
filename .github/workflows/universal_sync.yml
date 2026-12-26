@@ -624,7 +624,7 @@ jobs:
             git push origin "HEAD:${PRIVATE_BRANCH}"
           fi
 
-      # 6. 推送最终成品到公开库 (Romeo)、带状态校验刷新 jsDelivr 缓存并发送 TG 通知
+      # 6. 推送最终成品到公开库 (Romeo) 并发送 TG 通知（含变更与缺失告警）
       - name: Push Merged Assets to Romeo
         working-directory: target_romeo
         env:
@@ -638,8 +638,6 @@ jobs:
 
           DATE="$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')"
           HAS_GIT_CHANGES=false
-          PURGE_SUMMARY=""
-          rm -f /tmp/purge_summary.txt
 
           if ! git diff --staged --quiet; then
             HAS_GIT_CHANGES=true
@@ -648,86 +646,6 @@ jobs:
             TOTAL_COUNT=$(echo "$CHANGED_LIST" | grep -c . || true)
             git commit -m "Love from Juliet"
             git push origin HEAD:main
-
-            # 等待 GitHub 源站同步后再执行 Purge
-            sleep 3
-
-            export CHANGED_LIST
-            python3 - << 'PYEOF'
-          import json
-          import os
-          import time
-          import urllib.error
-          import urllib.parse
-          import urllib.request
-
-          repo = os.environ.get("PUBLIC_REPO", "").strip()
-          raw_list = [p.strip() for p in os.environ.get("CHANGED_LIST", "").splitlines() if p.strip()]
-          # 只刷新当前仍存在的文件
-          existing = [p for p in raw_list if os.path.isfile(p)]
-
-          # 优先级：*-CDN.* 模块 > 其他 Modules/ > Rulesets/
-          def priority(p):
-              name = os.path.basename(p)
-              if "-CDN." in name:
-                  return 0
-              if p.startswith("Modules/"):
-                  return 1
-              return 2
-
-          existing.sort(key=priority)
-
-          MAX_PURGE = 30
-          targets = existing[:MAX_PURGE]
-          skipped = max(0, len(existing) - len(targets))
-
-          ok_count = 0
-          failed = []
-
-          for idx, fpath in enumerate(targets, 1):
-              encoded_path = "/".join(urllib.parse.quote(seg) for seg in fpath.split("/"))
-              purge_url = f"https://purge.jsdelivr.net/gh/{repo}@main/{encoded_path}"
-              success = False
-              last_err = ""
-
-              for attempt in range(2):
-                  try:
-                      req = urllib.request.Request(purge_url, headers={"User-Agent": "github-actions-purge/1.0"})
-                      with urllib.request.urlopen(req, timeout=12) as resp:
-                          body = resp.read().decode("utf-8", errors="ignore")
-                          data = json.loads(body) if body.strip().startswith("{") else {}
-                          if resp.status == 200 and data.get("status") == "ok":
-                              success = True
-                              break
-                          last_err = f"status={data.get('status', resp.status)}"
-                  except urllib.error.HTTPError as e:
-                      last_err = f"HTTP {e.code}"
-                  except Exception as e:
-                      last_err = str(e)[:40]
-
-                  if attempt == 0:
-                      time.sleep(2)
-
-              if success:
-                  ok_count += 1
-                  print(f"Purge OK ({idx}/{len(targets)}): {fpath}")
-              else:
-                  failed.append((fpath, last_err))
-                  print(f"Purge FAIL ({idx}/{len(targets)}): {fpath} -> {last_err}")
-
-              time.sleep(0.3)
-
-          lines = [f"🧹 *jsDelivr 缓存刷新：* 成功 `{ok_count}` / 失败 `{len(failed)}`"]
-          if skipped:
-              lines[0] += f" / 跳过 `{skipped}`"
-          if failed:
-              preview = "\n".join(f"{p} ({err})" for p, err in failed[:5])
-              lines.append(f"```\n{preview}\n```")
-          with open("/tmp/purge_summary.txt", "w", encoding="utf-8") as f:
-              f.write("\n".join(lines))
-          PYEOF
-
-            PURGE_SUMMARY=$(cat /tmp/purge_summary.txt 2>/dev/null || true)
           fi
 
           MISSING_SUMMARY=""
@@ -760,11 +678,6 @@ jobs:
               if [ "$TOTAL_COUNT" -gt 25 ]; then
                 MSG="${MSG}
           _...等共 ${TOTAL_COUNT} 个文件_"
-              fi
-              if [ -n "$PURGE_SUMMARY" ]; then
-                MSG="${MSG}
-
-          ${PURGE_SUMMARY}"
               fi
               MSG="${MSG}${MISSING_SUMMARY}"
             else
