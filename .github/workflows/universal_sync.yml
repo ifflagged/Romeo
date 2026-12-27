@@ -730,9 +730,18 @@ jobs:
         run: |
           git config --global user.name "${REPO_OWNER:-GitHub-Actions}"
           git config --global user.email "${REPO_OWNER:-actions}@users.noreply.github.com"
-          git add -f Modules/Surge/*.* Modules/Loon/*.* Modules/Shadowrocket/*.* .github/deprecated_tracker.json 2>/dev/null || true
+          
+          git add -f Modules/Surge/*.* Modules/Loon/*.* Modules/Shadowrocket/*.* 2>/dev/null || true
           if ! git diff --staged --quiet; then
             git commit -m "Save merged module snapshots"
+          fi
+
+          git add -f .github/deprecated_tracker.json 2>/dev/null || true
+          if ! git diff --staged --quiet; then
+            git commit -m "Update deprecated tracker"
+          fi
+
+          if [ -n "$(git log origin/${PRIVATE_BRANCH}..HEAD --oneline 2>/dev/null)" ]; then
             git pull --rebase -X theirs origin "${PRIVATE_BRANCH}"
             git push origin "HEAD:${PRIVATE_BRANCH}"
           fi
