@@ -37,7 +37,7 @@ on:
         required: false
         default: ''
       purge_targets:
-        description: '🗑️ 定向清理私库资产（可选，逗号分隔；填 作者名 删整目录，填 作者名/文件名 删全平台及衍生文件，支持通配符 *）'
+        description: '🗑️ 定向清理私库资产（可选，逗号分隔；支持 作者名 / 作者名/文件名 / 作者名/模块名/文件名，支持通配符 *）'
         type: string
         required: false
         default: ''
@@ -69,7 +69,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 0. 定向清理私库指定作者或指定模块/规则及其全平台衍生文件
+  # 0. 定向清理私库指定作者、模块/规则或 JS 子目录内指定文件
   purge-private:
     runs-on: ubuntu-latest
     if: >-
@@ -135,10 +135,29 @@ jobs:
                   for js_author in glob.glob(os.path.join("Modules", "JavaScript", author_pat)):
                       remove_path(js_author)
               else:
+                  parts = [p.strip() for p in item.split("/") if p.strip()]
+                  if len(parts) < 2:
+                      continue
+
+                  # 模式 C：作者/模块名/文件名（精准清理 Modules/JavaScript/<作者>/<模块>/<文件>）
+                  if len(parts) >= 3:
+                      author_pat, module_pat, file_pat = parts[0], parts[1], os.path.basename(parts[2])
+                      if not file_pat.strip("*?"):
+                          print(f"⚠️ Refusing overly broad file wildcard: '{item}'")
+                          continue
+                      file_pat_low = file_pat.lower()
+                      print(f"🔍 Purging JS file asset: author='{author_pat}', module='{module_pat}', file='{file_pat}'")
+                      for mod_dir in glob.glob(os.path.join("Modules", "JavaScript", author_pat, module_pat)):
+                          if not os.path.isdir(mod_dir):
+                              continue
+                          for fn in os.listdir(mod_dir):
+                              full_p = os.path.join(mod_dir, fn)
+                              if os.path.isfile(full_p) and fnmatch.fnmatch(fn.lower(), file_pat_low):
+                                  remove_path(full_p)
+                      continue
+
                   # 模式 B：作者/模块名清理
-                  author_pat, target_pat = item.split("/", 1)
-                  author_pat = author_pat.strip()
-                  target_pat = os.path.basename(target_pat.strip())
+                  author_pat, target_pat = parts[0], os.path.basename(parts[1])
 
                   if not target_pat.strip("*?"):
                       print(f"⚠️ Refusing overly broad file wildcard: '{item}'")
