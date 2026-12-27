@@ -482,6 +482,7 @@ jobs:
       REPO_OWNER: ${{ github.repository_owner }}
       PRUNE_UNUSED_JS: ${{ github.event.inputs.prune_unused_js || 'false' }}
       PRUNE_UNUSED_RULESETS: ${{ github.event.inputs.prune_unused_rulesets || 'false' }}
+      DEPRECATED_RETENTION_DAYS: '60'
     steps:
       # 1. 检出私库 Juliet（强制拉取最新分支提交）
       - name: Checkout Private Assets
@@ -604,6 +605,126 @@ jobs:
             fi
           fi
 
+          # 自动清理公开库中已连续弃用超过 60 天的 JS/JSON/JQ 与 Rulesets
+          cat << 'PYEOF' > /tmp/auto_prune_deprecated.py
+          from datetime import datetime, timezone
+          import glob
+          import json
+          import os
+          import re
+          import urllib.parse
+
+          tracker_path = ".deprecated_tracker.json"
+          romeo_root = "target_romeo"
+          public_repo = os.environ.get("PUBLIC_REPO", "").strip()
+          retention_days = int(os.environ.get("DEPRECATED_RETENTION_DAYS", "60"))
+          now = datetime.now(timezone.utc)
+          today_str = now.strftime("%Y-%m-%d")
+
+          # 1. 计算当前活跃的 JS/JSON/JQ 引用集合（与 sync_referenced_js.py 口径一致）
+          merged_files = []
+          for plat in ["Surge", "Loon", "Shadowrocket"]:
+              merged_files.extend(glob.glob(f"Modules/{plat}/*.*"))
+
+          repo_escaped = re.escape(public_repo)
+          pattern = re.compile(
+              rf"https?://(?:github\.com/{repo_escaped}/raw/(?:refs/heads/)?main|raw\.githubusercontent\.com/{repo_escaped}/(?:refs/heads/)?main)/(Modules/JavaScript/[^\r\n,\"'\);<>]+)",
+              re.IGNORECASE,
+          )
+
+          active_js = set()
+          for mf in merged_files:
+              if not os.path.isfile(mf):
+                  continue
+              with open(mf, "r", encoding="utf-8", errors="ignore") as f:
+                  content = f.read()
+              for match in pattern.findall(content):
+                  active_js.add(urllib.parse.unquote(match.split("?")[0].split("#")[0]).strip())
+
+          # 2. 计算当前活跃的 Rulesets 集合（私库 Juliet/Rulesets 中仍存在的文件）
+          active_rulesets = set()
+          if os.path.isdir("Rulesets"):
+              for root, _, files in os.walk("Rulesets"):
+                  for fn in files:
+                      rel = os.path.relpath(os.path.join(root, fn), start=".").replace("\\", "/")
+                      active_rulesets.add(rel)
+
+          active_all = active_js | active_rulesets
+
+          # 3. 扫描公开库中受管理的现有文件
+          managed_files = set()
+          for sub in [os.path.join("Modules", "JavaScript"), "Rulesets"]:
+              scan_root = os.path.join(romeo_root, sub)
+              if not os.path.isdir(scan_root):
+                  continue
+              for root, _, files in os.walk(scan_root):
+                  for fn in files:
+                      full_p = os.path.join(root, fn)
+                      rel = os.path.relpath(full_p, start=romeo_root).replace("\\", "/")
+                      managed_files.add(rel)
+
+          # 4. 加载历史追踪表
+          tracker = {}
+          if os.path.isfile(tracker_path):
+              try:
+                  with open(tracker_path, "r", encoding="utf-8") as f:
+                      data = json.load(f)
+                      if isinstance(data, dict):
+                          tracker = data
+              except Exception:
+                  tracker = {}
+
+          new_tracker = {}
+          marked_new = 0
+          removed = 0
+
+          for rel in sorted(managed_files):
+              if rel in active_all:
+                  # 仍在活跃使用，不入追踪表（若曾标记过则自动重置）
+                  continue
+
+              first_seen_str = tracker.get(rel, today_str)
+              if rel not in tracker:
+                  marked_new += 1
+
+              try:
+                  first_seen = datetime.strptime(first_seen_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+              except ValueError:
+                  first_seen_str = today_str
+                  first_seen = now
+
+              age_days = (now - first_seen).days
+              if age_days >= retention_days:
+                  full_p = os.path.join(romeo_root, rel)
+                  if os.path.isfile(full_p):
+                      os.remove(full_p)
+                      removed += 1
+                      print(f"🗑️ Auto-pruned deprecated asset ({age_days}d old): {rel}")
+              else:
+                  new_tracker[rel] = first_seen_str
+
+          # 5. 清理删空后的目录
+          for sub in [os.path.join("Modules", "JavaScript"), "Rulesets"]:
+              scan_root = os.path.join(romeo_root, sub)
+              if not os.path.isdir(scan_root):
+                  continue
+              for root, dirs, files in os.walk(scan_root, topdown=False):
+                  if root != scan_root and not dirs and not files:
+                      os.rmdir(root)
+
+          # 6. 写回追踪表到私库 Juliet
+          with open(tracker_path, "w", encoding="utf-8") as f:
+              json.dump(new_tracker, f, ensure_ascii=False, indent=2, sort_keys=True)
+              f.write("\n")
+
+          print(
+              f"📅 Deprecated tracker updated: {len(new_tracker)} pending "
+              f"(+{marked_new} newly marked), {removed} auto-pruned (>={retention_days}d)."
+          )
+          PYEOF
+
+          python3 /tmp/auto_prune_deprecated.py
+
           # 将合并后的最终模块复制到公开库 target_romeo/Modules/
           for plat in Surge Loon Shadowrocket; do
             if [ -d "Modules/$plat" ]; then
@@ -612,12 +733,12 @@ jobs:
             fi
           done
 
-      # 5. 保存合并成品快照到私库 (Juliet)
+      # 5. 保存合并成品快照与弃用追踪表到私库 (Juliet)
       - name: Save Merged Assets to Juliet
         run: |
           git config --global user.name "${REPO_OWNER:-GitHub-Actions}"
           git config --global user.email "${REPO_OWNER:-actions}@users.noreply.github.com"
-          git add -f Modules/Surge/*.* Modules/Loon/*.* Modules/Shadowrocket/*.* 2>/dev/null || true
+          git add -f Modules/Surge/*.* Modules/Loon/*.* Modules/Shadowrocket/*.* .deprecated_tracker.json 2>/dev/null || true
           if ! git diff --staged --quiet; then
             git commit -m "Save merged module snapshots"
             git pull --rebase -X theirs origin "${PRIVATE_BRANCH}"
