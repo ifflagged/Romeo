@@ -72,6 +72,7 @@ jobs:
   # 0. 定向清理私库指定作者、模块/规则或 JS 子目录内指定文件
   purge-private:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: >-
       github.event_name == 'workflow_dispatch' &&
       inputs.purge_targets != ''
@@ -240,6 +241,7 @@ jobs:
   sync-manager:
     needs: purge-private
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     if: >-
       always() && (
         github.event_name != 'workflow_dispatch' ||
@@ -277,7 +279,7 @@ jobs:
             fi
 
             if [[ "$should_run" != "true" ]]; then
-              echo "skip=true" >> $GITHUB_OUTPUT
+              echo "skip=true" >> "$GITHUB_OUTPUT"
             fi
           fi
 
@@ -488,6 +490,7 @@ jobs:
 
   final-merge:
     needs: [purge-private, sync-manager]
+    timeout-minutes: 20
     if: >-
       always() && (
         github.event_name != 'workflow_dispatch' ||
@@ -528,7 +531,7 @@ jobs:
           path: target_romeo
           token: ${{ github.token }}
 
-      # 4. 在本地完成合并，并精准对齐 Process_JS.py 同步存根到公开库
+      # 4. 合并模块、同步引用资产并执行 60 天弃用自动清理
       - name: Run Merge and Assemble
         run: |
           pip install -q requests
@@ -546,73 +549,7 @@ jobs:
           done
           wait
 
-          cat << 'PYEOF' > /tmp/sync_referenced_js.py
-          import glob
-          import os
-          import re
-          import shutil
-          import urllib.parse
-
-          public_repo = os.environ.get("PUBLIC_REPO", "").strip()
-          prune_unused = os.environ.get("PRUNE_UNUSED_JS", "false").lower() == "true"
-
-          merged_files = []
-          for plat in ["Surge", "Loon", "Shadowrocket"]:
-              merged_files.extend(glob.glob(f"Modules/{plat}/*.*"))
-
-          repo_escaped = re.escape(public_repo)
-          pattern = re.compile(
-              rf"https?://(?:github\.com/{repo_escaped}/raw/(?:refs/heads/)?main|raw\.githubusercontent\.com/{repo_escaped}/(?:refs/heads/)?main)/(Modules/JavaScript/[^\r\n,\"'\);<>]+)",
-              re.IGNORECASE,
-          )
-
-          referenced_assets = set()
-          for mf in merged_files:
-              if not os.path.isfile(mf):
-                  continue
-              with open(mf, "r", encoding="utf-8", errors="ignore") as f:
-                  content = f.read()
-              for match in pattern.findall(content):
-                  clean_rel = urllib.parse.unquote(match.split("?")[0].split("#")[0]).strip()
-                  referenced_assets.add(clean_rel)
-
-          target_js_root = os.path.join("target_romeo", "Modules", "JavaScript")
-
-          if prune_unused and os.path.exists(target_js_root):
-              removed = 0
-              for root, _, files in os.walk(target_js_root):
-                  for fname in files:
-                      full_p = os.path.join(root, fname)
-                      rel_to_romeo = os.path.relpath(full_p, start="target_romeo").replace("\\", "/")
-                      if rel_to_romeo not in referenced_assets:
-                          os.remove(full_p)
-                          removed += 1
-              for root, dirs, files in os.walk(target_js_root, topdown=False):
-                  if not dirs and not files:
-                      os.rmdir(root)
-              print(f"🧹 Pruned {removed} deprecated assets from public repo.")
-          else:
-              print("🛡️ Keeping existing historical assets in public repo (prune_unused_js=false).")
-
-          copied = 0
-          for rel_path in sorted(referenced_assets):
-              if os.path.isfile(rel_path):
-                  dest_path = os.path.join("target_romeo", rel_path)
-                  os.makedirs(os.path.dirname(dest_path), exist_ok=True)
-                  shutil.copy2(rel_path, dest_path)
-                  copied += 1
-              else:
-                  print(f"⚠️ Referenced asset not found in private repo: {rel_path}")
-
-          print(
-              f"📦 Synced {copied} referenced JS/JSON/JQ assets to public repo "
-              f"(out of {len(referenced_assets)} unique references)."
-          )
-          PYEOF
-
-          python3 /tmp/sync_referenced_js.py
-
-          # 同步 Rulesets 到公开库（可选清理已删除的旧规则集）
+          # 先同步 Rulesets 到公开库（可选立即删除已移除的旧规则集）
           if [ -d "Rulesets" ]; then
             mkdir -p target_romeo/Rulesets
             if [ "${PRUNE_UNUSED_RULESETS}" = "true" ]; then
@@ -624,23 +561,25 @@ jobs:
             fi
           fi
 
-          # 自动清理公开库中已连续弃用超过 60 天的 JS/JSON/JQ 与 Rulesets
-          cat << 'PYEOF' > /tmp/auto_prune_deprecated.py
+          # 统一处理 JS/JSON/JQ 存根同步与 60 天弃用资产自动清理（共用同一套活跃集合口径）
+          cat << 'PYEOF' > /tmp/sync_and_prune_assets.py
           from datetime import datetime, timezone
           import glob
           import json
           import os
           import re
+          import shutil
           import urllib.parse
 
-          tracker_path = ".deprecated_tracker.json"
+          tracker_path = ".github/deprecated_tracker.json"
           romeo_root = "target_romeo"
           public_repo = os.environ.get("PUBLIC_REPO", "").strip()
+          prune_unused_js = os.environ.get("PRUNE_UNUSED_JS", "false").lower() == "true"
           retention_days = int(os.environ.get("DEPRECATED_RETENTION_DAYS", "60"))
           now = datetime.now(timezone.utc)
           today_str = now.strftime("%Y-%m-%d")
 
-          # 1. 计算当前活跃的 JS/JSON/JQ 引用集合（与 sync_referenced_js.py 口径一致）
+          # 1. 计算当前活跃的 JS/JSON/JQ 引用集合
           merged_files = []
           for plat in ["Surge", "Loon", "Shadowrocket"]:
               merged_files.extend(glob.glob(f"Modules/{plat}/*.*"))
@@ -658,9 +597,43 @@ jobs:
               with open(mf, "r", encoding="utf-8", errors="ignore") as f:
                   content = f.read()
               for match in pattern.findall(content):
-                  active_js.add(urllib.parse.unquote(match.split("?")[0].split("#")[0]).strip())
+                  clean_rel = urllib.parse.unquote(match.split("?")[0].split("#")[0]).strip()
+                  active_js.add(clean_rel)
 
-          # 2. 计算当前活跃的 Rulesets 集合（私库 Juliet/Rulesets 中仍存在的文件）
+          # 2. 立即清理或保留旧 JS/JSON/JQ 存根，并同步当前被引用的资产
+          target_js_root = os.path.join(romeo_root, "Modules", "JavaScript")
+          if prune_unused_js and os.path.exists(target_js_root):
+              removed_now = 0
+              for root, _, files in os.walk(target_js_root):
+                  for fname in files:
+                      full_p = os.path.join(root, fname)
+                      rel_to_romeo = os.path.relpath(full_p, start=romeo_root).replace("\\", "/")
+                      if rel_to_romeo not in active_js:
+                          os.remove(full_p)
+                          removed_now += 1
+              for root, dirs, files in os.walk(target_js_root, topdown=False):
+                  if root != target_js_root and not dirs and not files:
+                      os.rmdir(root)
+              print(f"🧹 Pruned {removed_now} deprecated JS assets immediately (prune_unused_js=true).")
+          else:
+              print("🛡️ Keeping existing historical JS assets in public repo (prune_unused_js=false).")
+
+          copied = 0
+          for rel_path in sorted(active_js):
+              if os.path.isfile(rel_path):
+                  dest_path = os.path.join(romeo_root, rel_path)
+                  os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+                  shutil.copy2(rel_path, dest_path)
+                  copied += 1
+              else:
+                  print(f"⚠️ Referenced asset not found in private repo: {rel_path}")
+
+          print(
+              f"📦 Synced {copied} referenced JS/JSON/JQ assets to public repo "
+              f"(out of {len(active_js)} unique references)."
+          )
+
+          # 3. 计算当前活跃的 Rulesets 集合（私库 Juliet/Rulesets 中仍存在的文件）
           active_rulesets = set()
           if os.path.isdir("Rulesets"):
               for root, _, files in os.walk("Rulesets"):
@@ -670,7 +643,7 @@ jobs:
 
           active_all = active_js | active_rulesets
 
-          # 3. 扫描公开库中受管理的现有文件
+          # 4. 扫描公开库中受管理的现有文件
           managed_files = set()
           for sub in [os.path.join("Modules", "JavaScript"), "Rulesets"]:
               scan_root = os.path.join(romeo_root, sub)
@@ -682,7 +655,7 @@ jobs:
                       rel = os.path.relpath(full_p, start=romeo_root).replace("\\", "/")
                       managed_files.add(rel)
 
-          # 4. 加载历史追踪表
+          # 5. 更新弃用追踪表并清理连续弃用满 60 天的文件
           tracker = {}
           if os.path.isfile(tracker_path):
               try:
@@ -695,11 +668,10 @@ jobs:
 
           new_tracker = {}
           marked_new = 0
-          removed = 0
+          auto_removed = 0
 
           for rel in sorted(managed_files):
               if rel in active_all:
-                  # 仍在活跃使用，不入追踪表（若曾标记过则自动重置）
                   continue
 
               first_seen_str = tracker.get(rel, today_str)
@@ -717,12 +689,12 @@ jobs:
                   full_p = os.path.join(romeo_root, rel)
                   if os.path.isfile(full_p):
                       os.remove(full_p)
-                      removed += 1
+                      auto_removed += 1
                       print(f"🗑️ Auto-pruned deprecated asset ({age_days}d old): {rel}")
               else:
                   new_tracker[rel] = first_seen_str
 
-          # 5. 清理删空后的目录
+          # 6. 清理删空后的目录
           for sub in [os.path.join("Modules", "JavaScript"), "Rulesets"]:
               scan_root = os.path.join(romeo_root, sub)
               if not os.path.isdir(scan_root):
@@ -731,18 +703,19 @@ jobs:
                   if root != scan_root and not dirs and not files:
                       os.rmdir(root)
 
-          # 6. 写回追踪表到私库 Juliet
+          # 7. 写回追踪表到私库 Juliet/.github/deprecated_tracker.json
+          os.makedirs(os.path.dirname(tracker_path), exist_ok=True)
           with open(tracker_path, "w", encoding="utf-8") as f:
               json.dump(new_tracker, f, ensure_ascii=False, indent=2, sort_keys=True)
               f.write("\n")
 
           print(
               f"📅 Deprecated tracker updated: {len(new_tracker)} pending "
-              f"(+{marked_new} newly marked), {removed} auto-pruned (>={retention_days}d)."
+              f"(+{marked_new} newly marked), {auto_removed} auto-pruned (>={retention_days}d)."
           )
           PYEOF
 
-          python3 /tmp/auto_prune_deprecated.py
+          python3 /tmp/sync_and_prune_assets.py
 
           # 将合并后的最终模块复制到公开库 target_romeo/Modules/
           for plat in Surge Loon Shadowrocket; do
@@ -757,7 +730,7 @@ jobs:
         run: |
           git config --global user.name "${REPO_OWNER:-GitHub-Actions}"
           git config --global user.email "${REPO_OWNER:-actions}@users.noreply.github.com"
-          git add -f Modules/Surge/*.* Modules/Loon/*.* Modules/Shadowrocket/*.* .deprecated_tracker.json 2>/dev/null || true
+          git add -f Modules/Surge/*.* Modules/Loon/*.* Modules/Shadowrocket/*.* .github/deprecated_tracker.json 2>/dev/null || true
           if ! git diff --staged --quiet; then
             git commit -m "Save merged module snapshots"
             git pull --rebase -X theirs origin "${PRIVATE_BRANCH}"
@@ -794,39 +767,24 @@ jobs:
             UNIQUE_MISSING=$(sort -u /tmp/merge_missing_report.txt)
             MISSING_COUNT=$(echo "$UNIQUE_MISSING" | grep -c . || true)
             MISSING_PREVIEW=$(echo "$UNIQUE_MISSING" | head -n 15)
-            MISSING_SUMMARY="
-          ⚠️ *合并缺失告警（\`${MISSING_COUNT}\` 项）：*
-          \`\`\`
-          ${MISSING_PREVIEW}
-          \`\`\`"
+            MISSING_SUMMARY=$(printf '\n\n⚠️ *合并缺失告警（`%s` 项）：*\n```\n%s\n```' "$MISSING_COUNT" "$MISSING_PREVIEW")
             if [ "$MISSING_COUNT" -gt 15 ]; then
-              MISSING_SUMMARY="${MISSING_SUMMARY}
-          _...等共 ${MISSING_COUNT} 项缺失_"
+              MISSING_SUMMARY+=$(printf '\n_...等共 %s 项缺失_' "$MISSING_COUNT")
             fi
           fi
 
           if [[ -n "$TG_BOT_TOKEN" && -n "$TG_CHAT_ID" ]] && [[ "$HAS_GIT_CHANGES" == "true" || "$MISSING_COUNT" -gt 0 ]]; then
             if [[ "$HAS_GIT_CHANGES" == "true" ]]; then
-              MSG="🚀 *Romeo 资产更新通知*
-          ⏰ 时间：\`${DATE}\`
-          📦 变更数量：\`${TOTAL_COUNT}\` 个文件
-
-          📝 *变更明细：*
-          \`\`\`
-          ${CHANGED_FILES}
-          \`\`\`"
+              MSG=$(printf '🚀 *Romeo 资产更新通知*\n⏰ 时间：`%s`\n📦 变更数量：`%s` 个文件\n\n📝 *变更明细：*\n```\n%s\n```' "$DATE" "$TOTAL_COUNT" "$CHANGED_FILES")
               if [ "$TOTAL_COUNT" -gt 25 ]; then
-                MSG="${MSG}
-          _...等共 ${TOTAL_COUNT} 个文件_"
+                MSG+=$(printf '\n_...等共 %s 个文件_' "$TOTAL_COUNT")
               fi
-              MSG="${MSG}${MISSING_SUMMARY}"
+              MSG+="${MISSING_SUMMARY}"
             else
-              MSG="⚠️ *Romeo 合并缺失诊断提醒*
-          ⏰ 时间：\`${DATE}\`
-          📦 本次无新增/变更文件推送${MISSING_SUMMARY}"
+              MSG=$(printf '⚠️ *Romeo 合并缺失诊断提醒*\n⏰ 时间：`%s`\n📦 本次无新增/变更文件推送%s' "$DATE" "$MISSING_SUMMARY")
             fi
 
-            curl -s -X POST "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" \
+            curl -s -X POST "[https://api.telegram.org/bot$](https://api.telegram.org/bot$){TG_BOT_TOKEN}/sendMessage" \
               -d chat_id="$TG_CHAT_ID" \
               -d parse_mode="Markdown" \
               --data-urlencode text="$MSG" > /dev/null
