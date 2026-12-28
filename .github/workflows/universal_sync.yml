@@ -746,7 +746,7 @@ jobs:
             git push origin "HEAD:${PRIVATE_BRANCH}"
           fi
 
-      # 6. 推送最终成品到公开库 (Romeo) 并发送 TG 通知（含变更与缺失告警）
+      # 6. 推送最终成品到公开库 (Romeo) 并发送 TG 通知（归组精简 + 缺失告警）
       - name: Push Merged Assets to Romeo
         working-directory: target_romeo
         env:
@@ -760,12 +760,136 @@ jobs:
 
           DATE="$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')"
           HAS_GIT_CHANGES=false
+          TOTAL_COUNT=0
+          CHANGED_SUMMARY=""
 
           if ! git diff --staged --quiet; then
             HAS_GIT_CHANGES=true
-            CHANGED_FILES=$(git diff --staged --name-status | head -n 25)
-            CHANGED_LIST=$(git diff --staged --name-only)
-            TOTAL_COUNT=$(echo "$CHANGED_LIST" | grep -c . || true)
+            RAW_DIFF=$(git diff --staged --name-status)
+            TOTAL_COUNT=$(printf '%s\n' "$RAW_DIFF" | grep -c . || true)
+
+            CHANGED_SUMMARY=$(python3 - << 'PYEOF' "$RAW_DIFF"
+          import os, re, sys
+          from collections import defaultdict
+
+          raw = sys.argv[1].strip()
+          PLAT_ORDER = {"Surge": 0, "Loon": 1, "SR": 2}
+          PLAT_ALIAS = {"Surge": "Surge", "Loon": "Loon", "Shadowrocket": "SR"}
+
+          mod_platforms = defaultdict(set)    # (status, stem) -> {Surge, Loon, SR}
+          mod_count = 0
+          js_groups = defaultdict(list)       # (status, author) -> [short_name, ...]
+          js_count = 0
+          rule_groups = defaultdict(list)     # (status, plat/author) -> [file, ...]
+          rule_count = 0
+          other_items = []
+
+          def collapse_cdn(stems):
+              stem_set = set(stems)
+              out = []
+              seen = set()
+              for s in sorted(stem_set):
+                  if s in seen:
+                      continue
+                  if s.endswith("-CDN"):
+                      base = s[:-4]
+                      if base in stem_set:
+                          continue
+                      out.append(s)
+                      seen.add(s)
+                  elif f"{s}-CDN" in stem_set:
+                      out.append(f"{s}(+CDN)")
+                      seen.add(s)
+                      seen.add(f"{s}-CDN")
+                  else:
+                      out.append(s)
+                      seen.add(s)
+              return out
+
+          for line in raw.splitlines():
+              parts = line.split("\t")
+              if len(parts) < 2:
+                  continue
+              status = parts[0][0]  # A / M / D / R
+              path = parts[-1].replace("\\", "/")
+
+              if path.startswith("Modules/JavaScript/"):
+                  segs = path.split("/")
+                  if len(segs) >= 4:
+                      author, fname = segs[2], segs[-1]
+                      # 去掉重复的作者名前缀
+                      short = re.sub(rf"^{re.escape(author)}[_-]", "", fname, flags=re.IGNORECASE)
+                      if short.lower().endswith(".js"):
+                          short = short[:-3]
+                      js_groups[(status, author)].append(short)
+                  else:
+                      js_groups[(status, "root")].append(path.removeprefix("Modules/JavaScript/"))
+                  js_count += 1
+              elif path.startswith("Modules/"):
+                  segs = path.split("/")
+                  if len(segs) == 3 and segs[1] in PLAT_ALIAS:
+                      stem = os.path.splitext(segs[2])[0]
+                      mod_platforms[(status, stem)].add(PLAT_ALIAS[segs[1]])
+                      mod_count += 1
+                  else:
+                      other_items.append(f"{status} {path.removeprefix('Modules/')}")
+              elif path.startswith("Rulesets/"):
+                  segs = path.split("/")
+                  if len(segs) >= 3:
+                      group = f"{segs[1]}/{segs[2]}"
+                      rule_groups[(status, group)].append(segs[-1])
+                  else:
+                      rule_groups[(status, "root")].append(path.removeprefix("Rulesets/"))
+                  rule_count += 1
+              else:
+                  other_items.append(f"{status} {path}")
+
+          sections = []
+
+          if mod_platforms:
+              grouped = defaultdict(list)
+              for (status, stem), plats in mod_platforms.items():
+                  plat_key = tuple(sorted(plats, key=lambda p: PLAT_ORDER.get(p, 9)))
+                  grouped[(status, plat_key)].append(stem)
+
+              lines = [f"📦 模块 ({mod_count})"]
+              for (status, plat_key), stems in sorted(grouped.items()):
+                  merged_stems = collapse_cdn(stems)
+                  plat_str = "/".join(plat_key)
+                  lines.append(f"{status} {', '.join(merged_stems)} ({plat_str})")
+              sections.append("\n".join(lines))
+
+          def format_groups(title, total, groups, per_group_limit=6, group_limit=12):
+              if not groups:
+                  return
+              lines = [f"{title} ({total})"]
+              keys = sorted(groups.keys())
+              for k in keys[:group_limit]:
+                  status, name = k
+                  items = sorted(groups[k])
+                  preview = ", ".join(items[:per_group_limit])
+                  if len(items) > per_group_limit:
+                      preview += f"... 等{len(items)}项"
+                  lines.append(f"{status} {name} ({len(items)}): {preview}")
+              if len(keys) > group_limit:
+                  lines.append(f"... 另 {len(keys) - group_limit} 组")
+              sections.append("\n".join(lines))
+
+          format_groups("📜 脚本", js_count, js_groups)
+          format_groups("🛡️ 规则", rule_count, rule_groups)
+
+          if other_items:
+              other_sorted = sorted(other_items)
+              lines = [f"📄 其他 ({len(other_sorted)})"]
+              lines.extend(other_sorted[:10])
+              if len(other_sorted) > 10:
+                  lines.append(f"... 另 {len(other_sorted) - 10} 项")
+              sections.append("\n".join(lines))
+
+          print("\n\n".join(sections))
+          PYEOF
+            )
+
             git commit -m "Love from Juliet"
             git push origin HEAD:main
           fi
@@ -787,11 +911,7 @@ jobs:
             CLEAN_CHAT_ID=$(printf '%s' "$TG_CHAT_ID" | tr -d '[:space:]')
 
             if [[ "$HAS_GIT_CHANGES" == "true" ]]; then
-              MSG=$(printf '🚀 *Romeo 资产更新通知*\n⏰ 时间：`%s`\n📦 变更数量：`%s` 个文件\n\n📝 *变更明细：*\n```\n%s\n```' "$DATE" "$TOTAL_COUNT" "$CHANGED_FILES")
-              if [ "$TOTAL_COUNT" -gt 25 ]; then
-                MSG+=$(printf '\n_...等共 %s 个文件_' "$TOTAL_COUNT")
-              fi
-              MSG+="${MISSING_SUMMARY}"
+              MSG=$(printf '🚀 *Romeo 资产更新通知*\n⏰ 时间：`%s`\n📦 变更数量：`%s` 个文件\n\n```\n%s\n```%s' "$DATE" "$TOTAL_COUNT" "$CHANGED_SUMMARY" "$MISSING_SUMMARY")
             else
               MSG=$(printf '⚠️ *Romeo 合并缺失诊断提醒*\n⏰ 时间：`%s`\n📦 本次无新增/变更文件推送%s' "$DATE" "$MISSING_SUMMARY")
             fi
