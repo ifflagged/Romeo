@@ -783,6 +783,9 @@ jobs:
           fi
 
           if [[ -n "$TG_BOT_TOKEN" && -n "$TG_CHAT_ID" ]] && [[ "$HAS_GIT_CHANGES" == "true" || "$MISSING_COUNT" -gt 0 ]]; then
+            CLEAN_TOKEN=$(printf '%s' "$TG_BOT_TOKEN" | tr -d '[:space:]')
+            CLEAN_CHAT_ID=$(printf '%s' "$TG_CHAT_ID" | tr -d '[:space:]')
+
             if [[ "$HAS_GIT_CHANGES" == "true" ]]; then
               MSG=$(printf '🚀 *Romeo 资产更新通知*\n⏰ 时间：`%s`\n📦 变更数量：`%s` 个文件\n\n📝 *变更明细：*\n```\n%s\n```' "$DATE" "$TOTAL_COUNT" "$CHANGED_FILES")
               if [ "$TOTAL_COUNT" -gt 25 ]; then
@@ -793,10 +796,11 @@ jobs:
               MSG=$(printf '⚠️ *Romeo 合并缺失诊断提醒*\n⏰ 时间：`%s`\n📦 本次无新增/变更文件推送%s' "$DATE" "$MISSING_SUMMARY")
             fi
 
-            curl -s -X POST "[https://api.telegram.org/bot$](https://api.telegram.org/bot$){TG_BOT_TOKEN}/sendMessage" \
-              -d chat_id="$TG_CHAT_ID" \
+            curl -sS -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
+              -d chat_id="$CLEAN_CHAT_ID" \
               -d parse_mode="Markdown" \
-              --data-urlencode text="$MSG" > /dev/null
+              --data-urlencode text="$MSG" > /dev/null \
+              || echo "⚠️ Telegram notification failed (exit $?), skipped."
           fi
 
   cleanup:
