@@ -7,10 +7,6 @@ const PCDN_HOSTS = [
 	"upos-sz-mirrorcosb.bilivideo.com",
 	"upos-sz-mirrorcoso1.bilivideo.com",
 	"upos-sz-mirrorcosov.bilivideo.com",
-	"upos-sz-mirrorhw.bilivideo.com",
-	"upos-sz-mirrorhwo1.bilivideo.com",
-	"upos-sz-mirror08c.bilivideo.com",
-	"upos-sz-mirrorhwov.bilivideo.com",
 ];
 
 function classifyCdn(url) {
@@ -132,7 +128,6 @@ function runAdblockResponse(url) {
 		followingMostVisitedLiveOnly: false,
 		hideSearchGamePromo: true,
 		hideSearchRelated: true,
-		unlockPaidGarment: true,
 		cdnOptimize: true,
 		pcdnHost: 0,
 	};
@@ -382,23 +377,6 @@ function runAdblockResponse(url) {
 	}
 
 
-	function playerIconFields() {
-		try {
-			const stored = $persistentStore.read("BiliBiliEx.Skin");
-			if (!stored) return null;
-			const playerIcon = JSON.parse(stored).player_icon;
-			if (!playerIcon) return null;
-			const keys = ["url1", "hash1", "url2", "hash2", "drag_left_png", "middle_png", "drag_right_png"];
-			const out = [];
-			keys.forEach((key, index) => {
-				if (playerIcon[key]) out.push({ no: index + 1, wt: 2, value: textEncoder.encode(playerIcon[key]) });
-			});
-			return out.length ? out : null;
-		} catch {
-			return null;
-		}
-	}
-
 	function optimizeResource(fields, baseNo, backupNo, host) {
 		const base = fields.find(field => field.no === baseNo && field.wt === 2);
 		if (!base) return fields;
@@ -632,13 +610,6 @@ function runAdblockResponse(url) {
 					fields = parseFields(rawBody);
 					if (settings.cdnOptimize) fields = optimizePreload(fields, host);
 					fields = removeFields(fields, 7);
-					const playerIcon = settings.unlockPaidGarment ? playerIconFields() : null;
-					if (playerIcon) {
-						fields = editMessage(fields, 1, viewBase => editMessage(viewBase, 5, config => [
-							...removeFields(config, 2),
-							{ no: 2, wt: 2, value: serializeFields(playerIcon) },
-						]));
-					}
 					let firstTab = true;
 					fields = editMessage(fields, 5, tab => {
 						let changed = false;
@@ -794,7 +765,6 @@ const SETTINGS_STORAGE_KEY = "BiliBiliEx.Settings";
 const DEFAULT_SETTINGS = {
 	hideCreatorCenter: true,
 	hideMineVip: true,
-	unlockPaidGarment: true,
 	mineServices: [],
 	moreServices: null,
 	hideSearchTrending: true,
@@ -820,7 +790,6 @@ const BOTTOM_MESSAGES_TEMPLATE = {
 	tab_id: "消息Bottom",
 };
 
-const SKIN_ENTRY_URI = "bilibili://web/general?url=https%3A%2F%2Fapp.bilibili.com%2FbilibiliEx%2Fskin%2F";
 
 const MORE_EX_TEMPLATE = {
 	id: 129515498,
@@ -987,17 +956,24 @@ function sectionKind(section) {
 	return null;
 }
 
-function recordMineCatalog(data) {
-	const catalog = { mine: [] };
-	for (const section of data.sections_v2) {
-		if (sectionKind(section) !== "myServices") continue;
-		catalog.mine = (Array.isArray(section.items) ? section.items : [])
+function writeMineCatalog(items) {
+	const catalog = {
+		mine: items
 			.filter(item => item && typeof item.uri === "string" && item.uri !== MORE_EX_TEMPLATE.uri && item.title)
-			.map(item => ({ id: item.uri, title: item.title }));
-	}
+			.map(item => ({ id: item.uri, title: item.title })),
+	};
 	if (!catalog.mine.length) return;
 	const text = JSON.stringify(catalog);
 	if ($persistentStore.read("BiliBiliEx.MineCatalog") !== text) $persistentStore.write(text, "BiliBiliEx.MineCatalog");
+}
+
+function recordMineCatalog(data) {
+	let items = [];
+	for (const section of data.sections_v2) {
+		if (sectionKind(section) !== "myServices") continue;
+		items = Array.isArray(section.items) ? section.items : [];
+	}
+	writeMineCatalog(items);
 }
 
 function sameValue(a, b) {
@@ -1032,17 +1008,32 @@ function fixMoreItems(section, selected) {
 
 function fixMine(data, settings) {
 	let changed = false;
-	if (settings.unlockPaidGarment && data.mall_home && typeof data.mall_home.uri === "string" && data.mall_home.uri !== SKIN_ENTRY_URI) {
-		data.mall_home.uri = SKIN_ENTRY_URI;
-		changed = true;
-	}
 	if (settings.hideMineVip) {
 		if ("modular_vip_section" in data && data.modular_vip_section !== null) {
 			data.modular_vip_section = null;
 			changed = true;
 		}
 	}
-	if (!Array.isArray(data.sections_v2)) return changed;
+	if (!Array.isArray(data.sections_v2)) {
+		if (Array.isArray(data.ipad_more_sections)) {
+			if (Array.isArray(data.ipad_recommend_sections)) {
+				writeMineCatalog(data.ipad_recommend_sections);
+				const items = data.ipad_recommend_sections.filter(item => item && settings.mineServices.includes(item.uri));
+				if (items.length !== data.ipad_recommend_sections.length) changed = true;
+				data.ipad_recommend_sections = items;
+			}
+			if (settings.hideCreatorCenter && Array.isArray(data.ipad_upper_sections) && data.ipad_upper_sections.length) {
+				data.ipad_upper_sections = [];
+				changed = true;
+			}
+			const more = { items: data.ipad_more_sections };
+			if (fixMoreItems(more, settings.moreServices)) {
+				data.ipad_more_sections = more.items;
+				changed = true;
+			}
+		}
+		return changed;
+	}
 	recordMineCatalog(data);
 	const before = data.sections_v2.length;
 	data.sections_v2 = data.sections_v2.filter(section => {
@@ -1063,11 +1054,10 @@ function fixMine(data, settings) {
 
 function main() {
 	const isTab = pathname === "/x/resource/show/tab/v2";
-	const isMine = pathname === "/x/v2/account/mine";
+	const isMine = pathname === "/x/v2/account/mine" || pathname === "/x/v2/account/mine/ipad";
 	const isSearchSquare = pathname === "/x/v2/search/square";
 	const isLiveFeed = pathname === "/xlive/app-interface/v2/index/feed";
 	const isFeed = pathname === "/x/v2/feed/index" || pathname === "/x/v2/feed/index/story";
-	const isSkin = pathname === "/x/resource/show/skin";
 	const isTopic = pathname === "/topic_svr/v1/topic_svr";
 	const isUpList = pathname === "/dynamic_svr/v1/dynamic_svr/mix_uplist";
 	if (isTopic || isUpList) {
@@ -1079,7 +1069,7 @@ function main() {
 		}
 		return;
 	}
-	if (!isTab && !isMine && !isSearchSquare && !isLiveFeed && !isFeed && !isSkin) {
+	if (!isTab && !isMine && !isSearchSquare && !isLiveFeed && !isFeed) {
 		$done({});
 		return;
 	}
@@ -1150,27 +1140,6 @@ function main() {
 		$done({});
 		return;
 	}
-	if (isSkin) {
-		if (!loadSettings().unlockPaidGarment) {
-			$done({});
-			return;
-		}
-		const stored = $persistentStore.read("BiliBiliEx.Skin");
-		if (!stored) {
-			$done({});
-			return;
-		}
-		const skin = JSON.parse(stored);
-		if (!skin || !skin.user_equip) {
-			$done({});
-			return;
-		}
-		delete body.data.common_equip;
-		body.data.user_equip = skin.user_equip;
-		if (skin.load_equip) body.data.load_equip = skin.load_equip;
-		$done({ body: JSON.stringify(body) });
-		return;
-	}
 	let changed = false;
 	if (isFeed) {
 		changed = fixFeed(body.data, loadSettings(), pathname === "/x/v2/feed/index/story");
@@ -1205,7 +1174,7 @@ main();
 (function () {
 	const url = new URL($request.url);
 	const pathname = url.pathname;
-	if (pathname === "/x/resource/show/tab/v2" || pathname === "/x/v2/account/mine" || pathname === "/x/v2/search/square" || pathname === "/xlive/app-interface/v2/index/feed" || pathname === "/x/v2/feed/index" || pathname === "/x/v2/feed/index/story" || pathname === "/x/resource/show/skin" || pathname === "/topic_svr/v1/topic_svr" || pathname === "/dynamic_svr/v1/dynamic_svr/mix_uplist") {
+	if (pathname === "/x/resource/show/tab/v2" || pathname === "/x/v2/account/mine" || pathname === "/x/v2/account/mine/ipad" || pathname === "/x/v2/search/square" || pathname === "/xlive/app-interface/v2/index/feed" || pathname === "/x/v2/feed/index" || pathname === "/x/v2/feed/index/story" || pathname === "/topic_svr/v1/topic_svr" || pathname === "/dynamic_svr/v1/dynamic_svr/mix_uplist") {
 		runEnhancedResponse(pathname);
 	} else {
 		runAdblockResponse(url);
