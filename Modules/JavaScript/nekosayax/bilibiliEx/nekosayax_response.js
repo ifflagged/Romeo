@@ -603,12 +603,6 @@ function runAdblockResponse(url) {
 				if (method === "View") {
 					fields = parseFields(rawBody);
 					if (settings.cdnOptimize) fields = optimizePreload(fields, host);
-					const playerIcon = settings.unlockPaidGarment ? playerIconFields() : null;
-					if (playerIcon) {
-						fields = removeFields(fields, 20);
-						fields.push({ no: 20, wt: 2, value: serializeFields(playerIcon) });
-						changeCount++;
-					}
 					fields = removeFields(fields, 30);
 					fields = filterRepeated(fields, 10, item => !isLegacyRelateAd(item));
 					fields = removeFields(removeFields(removeFields(fields, 31), 41), 48);
