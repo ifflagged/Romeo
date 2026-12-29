@@ -68,13 +68,12 @@ env:
   CURRENT_REPO_NAME: Juliet
   PUBLIC_REPO: ${{ github.repository_owner }}/Romeo
 
-# 防止同仓库多个手动/定时触发的 Workflow 实例同时运行引发底层冲突
 concurrency:
   group: universal-mirror-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
-  # 0. 定向清理私库指定作者、模块/规则或 JS 子目录内指定文件
+  # 0. 定向清理私库资产
   purge-private:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -94,137 +93,15 @@ jobs:
           token: ${{ secrets.ACTION_TOKEN }}
           fetch-depth: 1
 
+      - name: Checkout Logic Scripts
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ github.repository_owner }}/ShalalaLala
+          path: .remote_logic
+          token: ${{ secrets.ACTION_TOKEN }}
+
       - name: Purge Targeted Assets
-        run: |
-          python3 - << 'PYEOF'
-          import fnmatch
-          import glob
-          import os
-          import shutil
-
-          raw_targets = os.environ.get("PURGE_TARGETS", "").strip()
-          items = [x.strip() for x in raw_targets.split(",") if x.strip()]
-
-          removed_files = 0
-          removed_dirs = 0
-
-          known_exts = {
-              ".sgmodule", ".module", ".plugin", ".lpx", ".srmodule",
-              ".snippet", ".conf", ".js", ".yaml", ".list", ".lsr", ".txt"
-          }
-
-          def remove_path(p):
-              global removed_files, removed_dirs
-              if os.path.isfile(p) or os.path.islink(p):
-                  os.remove(p)
-                  removed_files += 1
-                  print(f"🗑️ Removed file: {p}")
-              elif os.path.isdir(p):
-                  shutil.rmtree(p, ignore_errors=True)
-                  removed_dirs += 1
-                  print(f"🗑️ Removed dir : {p}")
-
-          for item in items:
-              item = item.strip("/")
-              # 安全拦截：防止误输入过宽通配符清空全库
-              if not item.strip("*?/"):
-                  print(f"⚠️ Refusing overly broad wildcard pattern: '{item}'")
-                  continue
-
-              if "/" not in item:
-                  # 模式 A：整作者目录清理（支持通配符）
-                  author_pat = item
-                  print(f"🔍 Purging author assets matching: {author_pat}")
-                  for base in ("Modules", "Rulesets"):
-                      for plat_author in glob.glob(os.path.join(base, "*", author_pat)):
-                          remove_path(plat_author)
-                  for js_author in glob.glob(os.path.join("Modules", "JavaScript", author_pat)):
-                      remove_path(js_author)
-              else:
-                  parts = [p.strip() for p in item.split("/") if p.strip()]
-                  if len(parts) < 2:
-                      continue
-
-                  # 模式 C：作者/模块名/文件名（精准清理 JS 子目录内文件）
-                  if len(parts) >= 3:
-                      author_pat, module_pat, file_pat = parts[0], parts[1], os.path.basename(parts[2])
-                      if not file_pat.strip("*?"):
-                          print(f"⚠️ Refusing overly broad file wildcard: '{item}'")
-                          continue
-                      file_pat_low = file_pat.lower()
-                      print(f"🔍 Purging JS file asset: author='{author_pat}', module='{module_pat}', file='{file_pat}'")
-                      for mod_dir in glob.glob(os.path.join("Modules", "JavaScript", author_pat, module_pat)):
-                          if not os.path.isdir(mod_dir):
-                              continue
-                          for fn in os.listdir(mod_dir):
-                              full_p = os.path.join(mod_dir, fn)
-                              if os.path.isfile(full_p) and fnmatch.fnmatch(fn.lower(), file_pat_low):
-                                  remove_path(full_p)
-                      continue
-
-                  # 模式 B：作者/模块或规则名清理
-                  author_pat, target_pat = parts[0], os.path.basename(parts[1])
-
-                  if not target_pat.strip("*?"):
-                      print(f"⚠️ Refusing overly broad file wildcard: '{item}'")
-                      continue
-
-                  if "*" in target_pat or "?" in target_pat:
-                      # 通配符匹配模式（大小写不敏感）
-                      stem_pat, ext_pat = os.path.splitext(target_pat)
-                      if ext_pat.lower() not in known_exts:
-                          stem_pat = target_pat
-
-                      target_pat_low = target_pat.lower()
-                      stem_pat_low = stem_pat.lower()
-
-                      print(f"🔍 Purging wildcard assets: author='{author_pat}', pattern='{target_pat}' (js_stem='{stem_pat}')")
-                      for base in ("Modules", "Rulesets"):
-                          for author_dir in glob.glob(os.path.join(base, "*", author_pat)):
-                              for sub in ("", "Official", "Beta"):
-                                  search_dir = os.path.join(author_dir, sub) if sub else author_dir
-                                  if not os.path.isdir(search_dir):
-                                      continue
-                                  for fn in os.listdir(search_dir):
-                                      full_p = os.path.join(search_dir, fn)
-                                      if not os.path.isfile(full_p):
-                                          continue
-                                      f_stem, _ = os.path.splitext(fn)
-                                      if fnmatch.fnmatch(fn.lower(), target_pat_low) or fnmatch.fnmatch(f_stem.lower(), stem_pat_low):
-                                          remove_path(full_p)
-
-                      for js_author_dir in glob.glob(os.path.join("Modules", "JavaScript", author_pat)):
-                          if os.path.isdir(js_author_dir):
-                              for sub_name in os.listdir(js_author_dir):
-                                  if fnmatch.fnmatch(sub_name.lower(), stem_pat_low):
-                                      remove_path(os.path.join(js_author_dir, sub_name))
-                  else:
-                      # 精确匹配模式：按完整文件名主干与已知扩展名匹配
-                      stem, ext = os.path.splitext(target_pat)
-                      if ext.lower() not in known_exts:
-                          stem = target_pat
-
-                      print(f"🔍 Purging exact asset: author='{author_pat}', stem='{stem}'")
-
-                      for base in ("Modules", "Rulesets"):
-                          for author_dir in glob.glob(os.path.join(base, "*", author_pat)):
-                              for sub in ("", "Official", "Beta"):
-                                  search_dir = os.path.join(author_dir, sub) if sub else author_dir
-                                  if not os.path.isdir(search_dir):
-                                      continue
-                                  for fn in os.listdir(search_dir):
-                                      full_p = os.path.join(search_dir, fn)
-                                      if not os.path.isfile(full_p):
-                                          continue
-                                      f_stem, f_ext = os.path.splitext(fn)
-                                      if f_stem == stem and f_ext.lower() in known_exts:
-                                          remove_path(full_p)
-
-                      for js_author_dir in glob.glob(os.path.join("Modules", "JavaScript", author_pat)):
-                          remove_path(os.path.join(js_author_dir, stem))
-
-          print(f"✅ Purge finished: removed {removed_files} files and {removed_dirs} directories.")
-          PYEOF
+        run: python3 ".remote_logic/Scripts/${CURRENT_REPO_NAME}/helpers/purge_targets.py"
 
       - name: Push Purge Changes to Juliet
         run: |
@@ -243,6 +120,7 @@ jobs:
             echo "✅ Purged assets pushed to Juliet."
           fi
 
+  # 1. 抓取与转换模块/规则
   sync-manager:
     needs: purge-private
     runs-on: ubuntu-latest
@@ -257,7 +135,6 @@ jobs:
       )
     permissions:
       contents: write
-
     strategy:
       fail-fast: false
       matrix:
@@ -266,7 +143,6 @@ jobs:
           Engine_Kelee,
           Engine_Ruleset
         ]
-
     steps:
       - name: Check Input
         id: check
@@ -282,13 +158,9 @@ jobs:
                 Engine_Ruleset) [[ "${{ inputs.run_engine_ruleset }}" == "true" ]] && should_run=true ;;
               esac
             fi
-
-            if [[ "$should_run" != "true" ]]; then
-              echo "skip=true" >> "$GITHUB_OUTPUT"
-            fi
+            [[ "$should_run" != "true" ]] && echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # 1. 检出私库资产（拉取最新提交以包含定向清理结果）
       - name: Checkout Private Assets
         uses: actions/checkout@v6
         if: steps.check.outputs.skip != 'true'
@@ -298,7 +170,6 @@ jobs:
           token: ${{ secrets.ACTION_TOKEN }}
           fetch-depth: 1
 
-      # 2. 检出核心逻辑脚本仓
       - name: Checkout Logic Scripts
         if: steps.check.outputs.skip != 'true'
         uses: actions/checkout@v6
@@ -307,7 +178,6 @@ jobs:
           path: .remote_logic
           token: ${{ secrets.ACTION_TOKEN }}
 
-      # 3. 运行同步与转换 + 可选清理上游已删除文件
       - name: Run Sync Script
         if: steps.check.outputs.skip != 'true'
         env:
@@ -321,6 +191,7 @@ jobs:
           PRUNE_UPSTREAM_DELETED: ${{ github.event.inputs.prune_upstream_deleted || 'false' }}
         run: |
           LOGIC_DIR=".remote_logic/Scripts/${CURRENT_REPO_NAME}"
+          HELPERS_DIR="${LOGIC_DIR}/helpers"
           target_script="${LOGIC_DIR}/${ENGINE_NAME}.sh"
           BEFORE_SNAPSHOT="/tmp/before_snapshot_${ENGINE_NAME}.txt"
 
@@ -332,129 +203,10 @@ jobs:
           chmod +x "$target_script"
           sleep $((RANDOM % 10))
 
-          cat << 'PYEOF' > /tmp/snapshot_before.py
-          import glob
-          import os
-
-          engine = os.environ.get("ENGINE_NAME", "")
-          out_path = os.environ.get("BEFORE_SNAPSHOT", "")
-
-          if engine in ("Engine_Module", "Engine_Kelee"):
-              base_dirs = glob.glob("Modules/*/*/Official")
-              valid_exts = (".sgmodule", ".plugin", ".lpx", ".srmodule", ".snippet", ".conf", ".js", ".yaml")
-          else:
-              base_dirs = glob.glob("Rulesets/*/*/Official")
-              valid_exts = (".list", ".lsr", ".yaml", ".conf", ".txt")
-
-          files_set = set()
-          for d in base_dirs:
-              for root, _, files in os.walk(d):
-                  for fn in files:
-                      if fn.lower().endswith(valid_exts):
-                          files_set.add(os.path.join(root, fn))
-
-          with open(out_path, "w", encoding="utf-8") as f:
-              f.write("\n".join(sorted(files_set)))
-          PYEOF
-
-          BEFORE_SNAPSHOT="$BEFORE_SNAPSHOT" python3 /tmp/snapshot_before.py
-
+          BEFORE_SNAPSHOT="$BEFORE_SNAPSHOT" python3 "${HELPERS_DIR}/snapshot_before.py"
           bash "$target_script"
+          BEFORE_SNAPSHOT="$BEFORE_SNAPSHOT" python3 "${HELPERS_DIR}/prune_upstream_deleted.py"
 
-          cat << 'PYEOF' > /tmp/prune_upstream_deleted.py
-          import glob
-          import os
-          import shutil
-          import subprocess
-
-          engine = os.environ.get("ENGINE_NAME", "")
-          before_path = os.environ.get("BEFORE_SNAPSHOT", "")
-          prune_enabled = os.environ.get("PRUNE_UPSTREAM_DELETED", "false").lower() == "true"
-          raw_target_authors = os.environ.get("TARGET_AUTHOR", "").strip()
-          selected_authors = {
-              a.strip().lower() for a in raw_target_authors.split(",") if a.strip()
-          }
-
-          if not prune_enabled:
-              print(f"🛡️ [{engine}] Skipping upstream deleted file cleanup (prune_upstream_deleted=false).")
-              raise SystemExit(0)
-
-          if not before_path or not os.path.exists(before_path):
-              raise SystemExit(0)
-
-          with open(before_path, "r", encoding="utf-8") as f:
-              before_files = {line.strip() for line in f if line.strip()}
-
-          if engine == "Engine_Module":
-              off_dirs = [
-                  d for d in glob.glob("Modules/*/*/Official")
-                  if os.path.basename(os.path.dirname(d)) != "Kelee"
-              ]
-              root_cat = "Modules"
-          elif engine == "Engine_Kelee":
-              off_dirs = glob.glob("Modules/*/Kelee/Official")
-              root_cat = "Modules"
-          else:
-              off_dirs = glob.glob("Rulesets/*/*/Official")
-              root_cat = "Rulesets"
-
-          removed_count = 0
-          for off_dir in off_dirs:
-              author_dir = os.path.dirname(off_dir)
-              author = os.path.basename(author_dir)
-
-              if selected_authors and author.lower() not in selected_authors:
-                  continue
-
-              current_off = {
-                  os.path.join(off_dir, fn)
-                  for fn in os.listdir(off_dir)
-                  if os.path.isfile(os.path.join(off_dir, fn))
-              } if os.path.exists(off_dir) else set()
-
-              dir_before = {p for p in before_files if os.path.dirname(p) == off_dir}
-              if not current_off and dir_before:
-                  print(f"⚠️ [{engine}] Skip pruning {off_dir}: upstream source may have failed (0 files present).")
-                  continue
-
-              try:
-                  git_del = subprocess.check_output(
-                      ["git", "ls-files", "--deleted", "--", off_dir],
-                      text=True,
-                      stderr=subprocess.DEVNULL,
-                  ).splitlines()
-              except Exception:
-                  git_del = []
-
-              for del_off in git_del:
-                  del_off = del_off.strip()
-                  if not del_off:
-                      continue
-                  stem = os.path.splitext(os.path.basename(del_off))[0]
-                  safe_stem = glob.escape(stem)
-                  derived_cands = (
-                      glob.glob(os.path.join(author_dir, f"{safe_stem}.*"))
-                      + glob.glob(os.path.join(author_dir, "Beta", f"{safe_stem}.*"))
-                  )
-                  for cand in derived_cands:
-                      if os.path.isfile(cand):
-                          os.remove(cand)
-                          removed_count += 1
-
-                  if root_cat == "Modules":
-                      js_sub = os.path.join("Modules", "JavaScript", author, stem)
-                      if os.path.isdir(js_sub):
-                          shutil.rmtree(js_sub, ignore_errors=True)
-                          removed_count += 1
-
-                  print(f"🗑️ [{engine}] Removed upstream-deleted asset: {del_off}")
-
-          print(f"🧹 [{engine}] Upstream cleanup completed. Removed {removed_count} obsolete files/dirs.")
-          PYEOF
-
-          BEFORE_SNAPSHOT="$BEFORE_SNAPSHOT" python3 /tmp/prune_upstream_deleted.py
-
-      # 4. 将生成的中间资产推送到私库（支持并发冲突自动重试消解）
       - name: Push to Juliet
         if: steps.check.outputs.skip != 'true'
         run: |
@@ -493,6 +245,7 @@ jobs:
             fi
           fi
 
+  # 2. 合并资产并推送到公开库
   final-merge:
     needs: [purge-private, sync-manager]
     timeout-minutes: 20
@@ -511,7 +264,6 @@ jobs:
       PRUNE_UNUSED_RULESETS: ${{ github.event.inputs.prune_unused_rulesets || 'false' }}
       DEPRECATED_RETENTION_DAYS: '60'
     steps:
-      # 1. 检出私库资产
       - name: Checkout Private Assets
         uses: actions/checkout@v6
         with:
@@ -520,7 +272,6 @@ jobs:
           token: ${{ secrets.ACTION_TOKEN }}
           fetch-depth: 1
 
-      # 2. 检出逻辑脚本仓
       - name: Checkout Logic Scripts
         uses: actions/checkout@v6
         with:
@@ -528,7 +279,6 @@ jobs:
           path: .remote_logic
           token: ${{ secrets.ACTION_TOKEN }}
 
-      # 3. 检出公开目标仓
       - name: Checkout Public Target Repo
         uses: actions/checkout@v6
         with:
@@ -536,7 +286,6 @@ jobs:
           path: target_romeo
           token: ${{ github.token }}
 
-      # 4. 合并模块、同步引用资产并执行弃用资产定期清理
       - name: Run Merge and Assemble
         run: |
           pip install -q requests
@@ -554,7 +303,6 @@ jobs:
           done
           wait
 
-          # 同步 Rulesets 到公开库（可选立即删除私库已移除的文件）
           if [ -d "Rulesets" ]; then
             mkdir -p target_romeo/Rulesets
             if [ "${PRUNE_UNUSED_RULESETS}" = "true" ]; then
@@ -566,163 +314,8 @@ jobs:
             fi
           fi
 
-          # 统一处理引用资产同步与超期弃用资产清理
-          cat << 'PYEOF' > /tmp/sync_and_prune_assets.py
-          from datetime import datetime, timezone
-          import glob
-          import json
-          import os
-          import re
-          import shutil
-          import urllib.parse
+          python3 "${LOGIC_DIR}/helpers/sync_and_prune_assets.py"
 
-          tracker_path = ".github/deprecated_tracker.json"
-          romeo_root = "target_romeo"
-          public_repo = os.environ.get("PUBLIC_REPO", "").strip()
-          prune_unused_js = os.environ.get("PRUNE_UNUSED_JS", "false").lower() == "true"
-          retention_days = int(os.environ.get("DEPRECATED_RETENTION_DAYS", "60"))
-          now = datetime.now(timezone.utc)
-          today_str = now.strftime("%Y-%m-%d")
-
-          # 1. 计算当前活跃的 JS/JSON/JQ 引用集合
-          merged_files = []
-          for plat in ["Surge", "Loon", "Shadowrocket"]:
-              merged_files.extend(glob.glob(f"Modules/{plat}/*.*"))
-
-          repo_escaped = re.escape(public_repo)
-          pattern = re.compile(
-              rf"https?://(?:github\.com/{repo_escaped}/raw/(?:refs/heads/)?main|raw\.githubusercontent\.com/{repo_escaped}/(?:refs/heads/)?main)/(Modules/JavaScript/[^\r\n,\"'\);<>]+)",
-              re.IGNORECASE,
-          )
-
-          active_js = set()
-          for mf in merged_files:
-              if not os.path.isfile(mf):
-                  continue
-              with open(mf, "r", encoding="utf-8", errors="ignore") as f:
-                  content = f.read()
-              for match in pattern.findall(content):
-                  clean_rel = urllib.parse.unquote(match.split("?")[0].split("#")[0]).strip()
-                  active_js.add(clean_rel)
-
-          # 2. 按开关立即清理或保留旧 JS 存根，并同步当前被引用的资产
-          target_js_root = os.path.join(romeo_root, "Modules", "JavaScript")
-          if prune_unused_js and os.path.exists(target_js_root):
-              removed_now = 0
-              for root, _, files in os.walk(target_js_root):
-                  for fname in files:
-                      full_p = os.path.join(root, fname)
-                      rel_to_romeo = os.path.relpath(full_p, start=romeo_root).replace("\\", "/")
-                      if rel_to_romeo not in active_js:
-                          os.remove(full_p)
-                          removed_now += 1
-              for root, dirs, files in os.walk(target_js_root, topdown=False):
-                  if root != target_js_root and not dirs and not files:
-                      os.rmdir(root)
-              print(f"🧹 Pruned {removed_now} deprecated JS assets immediately (prune_unused_js=true).")
-          else:
-              print("🛡️ Keeping existing historical JS assets in public repo (prune_unused_js=false).")
-
-          copied = 0
-          for rel_path in sorted(active_js):
-              if os.path.isfile(rel_path):
-                  dest_path = os.path.join(romeo_root, rel_path)
-                  os.makedirs(os.path.dirname(dest_path), exist_ok=True)
-                  shutil.copy2(rel_path, dest_path)
-                  copied += 1
-              else:
-                  print(f"⚠️ Referenced asset not found in private repo: {rel_path}")
-
-          print(
-              f"📦 Synced {copied} referenced JS/JSON/JQ assets to public repo "
-              f"(out of {len(active_js)} unique references)."
-          )
-
-          # 3. 计算当前活跃的 Rulesets 集合
-          active_rulesets = set()
-          if os.path.isdir("Rulesets"):
-              for root, _, files in os.walk("Rulesets"):
-                  for fn in files:
-                      rel = os.path.relpath(os.path.join(root, fn), start=".").replace("\\", "/")
-                      active_rulesets.add(rel)
-
-          active_all = active_js | active_rulesets
-
-          # 4. 扫描公开库中受管理的现有文件
-          managed_files = set()
-          for sub in [os.path.join("Modules", "JavaScript"), "Rulesets"]:
-              scan_root = os.path.join(romeo_root, sub)
-              if not os.path.isdir(scan_root):
-                  continue
-              for root, _, files in os.walk(scan_root):
-                  for fn in files:
-                      full_p = os.path.join(root, fn)
-                      rel = os.path.relpath(full_p, start=romeo_root).replace("\\", "/")
-                      managed_files.add(rel)
-
-          # 5. 更新弃用追踪表并清理超过保留天数的文件
-          tracker = {}
-          if os.path.isfile(tracker_path):
-              try:
-                  with open(tracker_path, "r", encoding="utf-8") as f:
-                      data = json.load(f)
-                      if isinstance(data, dict):
-                          tracker = data
-              except Exception:
-                  tracker = {}
-
-          new_tracker = {}
-          marked_new = 0
-          auto_removed = 0
-
-          for rel in sorted(managed_files):
-              if rel in active_all:
-                  continue
-
-              first_seen_str = tracker.get(rel, today_str)
-              if rel not in tracker:
-                  marked_new += 1
-
-              try:
-                  first_seen = datetime.strptime(first_seen_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-              except ValueError:
-                  first_seen_str = today_str
-                  first_seen = now
-
-              age_days = (now - first_seen).days
-              if age_days >= retention_days:
-                  full_p = os.path.join(romeo_root, rel)
-                  if os.path.isfile(full_p):
-                      os.remove(full_p)
-                      auto_removed += 1
-                      print(f"🗑️ Auto-pruned deprecated asset ({age_days}d old): {rel}")
-              else:
-                  new_tracker[rel] = first_seen_str
-
-          # 6. 清理删空后的子目录
-          for sub in [os.path.join("Modules", "JavaScript"), "Rulesets"]:
-              scan_root = os.path.join(romeo_root, sub)
-              if not os.path.isdir(scan_root):
-                  continue
-              for root, dirs, files in os.walk(scan_root, topdown=False):
-                  if root != scan_root and not dirs and not files:
-                      os.rmdir(root)
-
-          # 7. 写回追踪表到私库 .github 目录
-          os.makedirs(os.path.dirname(tracker_path), exist_ok=True)
-          with open(tracker_path, "w", encoding="utf-8") as f:
-              json.dump(new_tracker, f, ensure_ascii=False, indent=2, sort_keys=True)
-              f.write("\n")
-
-          print(
-              f"📅 Deprecated tracker updated: {len(new_tracker)} pending "
-              f"(+{marked_new} newly marked), {auto_removed} auto-pruned (>={retention_days}d)."
-          )
-          PYEOF
-
-          python3 /tmp/sync_and_prune_assets.py
-
-          # 复制合并后的最终模块到公开库
           for plat in Surge Loon Shadowrocket; do
             if [ -d "Modules/$plat" ]; then
               mkdir -p "target_romeo/Modules/$plat"
@@ -730,7 +323,6 @@ jobs:
             fi
           done
 
-      # 5. 分别提交合并快照与弃用追踪表到私库
       - name: Save Merged Assets to Juliet
         run: |
           git config --global user.name "${REPO_OWNER:-GitHub-Actions}"
@@ -743,7 +335,7 @@ jobs:
 
           git add -f .github/deprecated_tracker.json 2>/dev/null || true
           if ! git diff --staged --quiet; then
-            git commit -m "Update deprecated tracker"
+            git commit -m "chore: update deprecated tracker"
           fi
 
           if [ -n "$(git log "origin/${PRIVATE_BRANCH}..HEAD" --oneline 2>/dev/null)" ]; then
@@ -751,7 +343,6 @@ jobs:
             git push origin "HEAD:${PRIVATE_BRANCH}"
           fi
 
-      # 6. 推送最终成品到公开库并发送 TG 通知（默认归组精简，可通过开关切换为详细列表）
       - name: Push Merged Assets to Romeo
         working-directory: target_romeo
         env:
@@ -767,8 +358,8 @@ jobs:
           DATE="$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')"
           HAS_GIT_CHANGES=false
           TOTAL_COUNT=0
-          CHANGED_SUMMARY=""
-          EXTRA_FOOTER=""
+          : > /tmp/tg_changed_summary.txt
+          : > /tmp/tg_missing_preview.txt
 
           if ! git diff --staged --quiet; then
             HAS_GIT_CHANGES=true
@@ -776,168 +367,83 @@ jobs:
             TOTAL_COUNT=$(grep -c . /tmp/raw_diff.txt || true)
 
             if [[ "${TG_VERBOSE_DIFF}" == "true" ]]; then
-              # 详细模式：保留原始变更状态与路径
-              CHANGED_SUMMARY=$(head -n 25 /tmp/raw_diff.txt)
-              if [ "$TOTAL_COUNT" -gt 25 ]; then
-                EXTRA_FOOTER=$(printf '\n_...等共 %s 个文件_' "$TOTAL_COUNT")
-              fi
+              head -n 25 /tmp/raw_diff.txt > /tmp/tg_changed_summary.txt
             else
-              # 精简模式：按类型分组并合并同名平台与衍生版本
-              CHANGED_SUMMARY=$(python3 - << 'PYEOF'
-          import os, re
-          from collections import defaultdict
-
-          with open("/tmp/raw_diff.txt", "r", encoding="utf-8") as f:
-              raw = f.read().strip()
-
-          PLAT_ORDER = {"Surge": 0, "Loon": 1, "SR": 2}
-          PLAT_ALIAS = {"Surge": "Surge", "Loon": "Loon", "Shadowrocket": "SR"}
-
-          mod_platforms = defaultdict(set)    # (status, stem) -> {平台缩写}
-          mod_count = 0
-          js_groups = defaultdict(list)       # (status, author) -> [精简文件名]
-          js_count = 0
-          rule_groups = defaultdict(list)     # (status, platform/author) -> [文件名]
-          rule_count = 0
-          other_items = []
-
-          def collapse_cdn(stems):
-              stem_set = set(stems)
-              out = []
-              seen = set()
-              for s in sorted(stem_set):
-                  if s in seen:
-                      continue
-                  if s.endswith("-CDN"):
-                      base = s[:-4]
-                      if base in stem_set:
-                          continue
-                      out.append(s)
-                      seen.add(s)
-                  elif f"{s}-CDN" in stem_set:
-                      out.append(f"{s}(+CDN)")
-                      seen.add(s)
-                      seen.add(f"{s}-CDN")
-                  else:
-                      out.append(s)
-                      seen.add(s)
-              return out
-
-          for line in raw.splitlines():
-              parts = line.split("\t")
-              if len(parts) < 2:
-                  continue
-              status = parts[0][0]
-              path = parts[-1].replace("\\", "/")
-
-              if path.startswith("Modules/JavaScript/"):
-                  segs = path.split("/")
-                  if len(segs) >= 4:
-                      author, fname = segs[2], segs[-1]
-                      # 去除与作者目录重名的文件前缀及常见脚本后缀
-                      short = re.sub(rf"^{re.escape(author)}[_-]", "", fname, flags=re.IGNORECASE)
-                      if short.lower().endswith(".js"):
-                          short = short[:-3]
-                      js_groups[(status, author)].append(short)
-                  else:
-                      js_groups[(status, "root")].append(path.removeprefix("Modules/JavaScript/"))
-                  js_count += 1
-              elif path.startswith("Modules/"):
-                  segs = path.split("/")
-                  if len(segs) == 3 and segs[1] in PLAT_ALIAS:
-                      stem = os.path.splitext(segs[2])[0]
-                      mod_platforms[(status, stem)].add(PLAT_ALIAS[segs[1]])
-                      mod_count += 1
-                  else:
-                      other_items.append(f"{status} {path.removeprefix('Modules/')}")
-              elif path.startswith("Rulesets/"):
-                  segs = path.split("/")
-                  if len(segs) >= 3:
-                      group = f"{segs[1]}/{segs[2]}"
-                      rule_groups[(status, group)].append(segs[-1])
-                  else:
-                      rule_groups[(status, "root")].append(path.removeprefix("Rulesets/"))
-                  rule_count += 1
-              else:
-                  other_items.append(f"{status} {path}")
-
-          sections = []
-
-          if mod_platforms:
-              grouped = defaultdict(list)
-              for (status, stem), plats in mod_platforms.items():
-                  plat_key = tuple(sorted(plats, key=lambda p: PLAT_ORDER.get(p, 9)))
-                  grouped[(status, plat_key)].append(stem)
-
-              lines = [f"📦 模块 ({mod_count})"]
-              for (status, plat_key), stems in sorted(grouped.items()):
-                  merged_stems = collapse_cdn(stems)
-                  plat_str = "/".join(plat_key)
-                  lines.append(f"{status} {', '.join(merged_stems)} ({plat_str})")
-              sections.append("\n".join(lines))
-
-          def format_groups(title, total, groups, per_group_limit=6, group_limit=12):
-              if not groups:
-                  return
-              lines = [f"{title} ({total})"]
-              keys = sorted(groups.keys())
-              for k in keys[:group_limit]:
-                  status, name = k
-                  items = sorted(groups[k])
-                  preview = ", ".join(items[:per_group_limit])
-                  if len(items) > per_group_limit:
-                      preview += f"... 等{len(items)}项"
-                  lines.append(f"{status} {name} ({len(items)}): {preview}")
-              if len(keys) > group_limit:
-                  lines.append(f"... 另 {len(keys) - group_limit} 组")
-              sections.append("\n".join(lines))
-
-          format_groups("📜 脚本", js_count, js_groups)
-          format_groups("🛡️ 规则", rule_count, rule_groups)
-
-          if other_items:
-              other_sorted = sorted(other_items)
-              lines = [f"📄 其他 ({len(other_sorted)})"]
-              lines.extend(other_sorted[:10])
-              if len(other_sorted) > 10:
-                  lines.append(f"... 另 {len(other_sorted) - 10} 项")
-              sections.append("\n".join(lines))
-
-          print("\n\n".join(sections))
-          PYEOF
-              )
+              python3 "../.remote_logic/Scripts/${CURRENT_REPO_NAME}/helpers/format_tg_diff.py" /tmp/raw_diff.txt > /tmp/tg_changed_summary.txt
             fi
 
             git commit -m "Love from Juliet"
             git push origin HEAD:main
           fi
 
-          MISSING_SUMMARY=""
           MISSING_COUNT=0
           if [ -f /tmp/merge_missing_report.txt ] && [ -s /tmp/merge_missing_report.txt ]; then
-            UNIQUE_MISSING=$(sort -u /tmp/merge_missing_report.txt)
-            MISSING_COUNT=$(echo "$UNIQUE_MISSING" | grep -c . || true)
-            MISSING_PREVIEW=$(echo "$UNIQUE_MISSING" | head -n 15)
-            MISSING_SUMMARY=$(printf '\n\n⚠️ *合并缺失告警（`%s` 项）：*\n```\n%s\n```' "$MISSING_COUNT" "$MISSING_PREVIEW")
-            if [ "$MISSING_COUNT" -gt 15 ]; then
-              MISSING_SUMMARY+=$(printf '\n_...等共 %s 项缺失_' "$MISSING_COUNT")
-            fi
+            sort -u /tmp/merge_missing_report.txt > /tmp/tg_missing_unique.txt
+            MISSING_COUNT=$(grep -c . /tmp/tg_missing_unique.txt || true)
+            head -n 15 /tmp/tg_missing_unique.txt > /tmp/tg_missing_preview.txt
           fi
 
           if [[ -n "$TG_BOT_TOKEN" && -n "$TG_CHAT_ID" ]] && [[ "$HAS_GIT_CHANGES" == "true" || "$MISSING_COUNT" -gt 0 ]]; then
             CLEAN_TOKEN=$(printf '%s' "$TG_BOT_TOKEN" | tr -d '[:space:]')
             CLEAN_CHAT_ID=$(printf '%s' "$TG_CHAT_ID" | tr -d '[:space:]')
 
-            if [[ "$HAS_GIT_CHANGES" == "true" ]]; then
-              MSG=$(printf '🚀 *Romeo 资产更新通知*\n⏰ 时间：`%s`\n📦 变更数量：`%s` 个文件\n\n```\n%s\n```%s%s' "$DATE" "$TOTAL_COUNT" "$CHANGED_SUMMARY" "$EXTRA_FOOTER" "$MISSING_SUMMARY")
-            else
-              MSG=$(printf '⚠️ *Romeo 合并缺失诊断提醒*\n⏰ 时间：`%s`\n📦 本次无新增/变更文件推送%s' "$DATE" "$MISSING_SUMMARY")
-            fi
+            DATE="$DATE" \
+            HAS_GIT_CHANGES="$HAS_GIT_CHANGES" \
+            TOTAL_COUNT="$TOTAL_COUNT" \
+            TG_VERBOSE_DIFF="${TG_VERBOSE_DIFF}" \
+            MISSING_COUNT="$MISSING_COUNT" \
+            python3 - << 'PYEOF' > /tmp/tg_msg.html
+          import html
+          import os
+
+          def read_text(path):
+              if not os.path.isfile(path):
+                  return ""
+              with open(path, "r", encoding="utf-8", errors="replace") as f:
+                  return f.read().strip()
+
+          esc = lambda s: html.escape(s, quote=False)
+
+          date_str = esc(os.environ.get("DATE", ""))
+          has_changes = os.environ.get("HAS_GIT_CHANGES") == "true"
+          total_count = int(os.environ.get("TOTAL_COUNT", "0") or 0)
+          verbose_diff = os.environ.get("TG_VERBOSE_DIFF", "false") == "true"
+          missing_count = int(os.environ.get("MISSING_COUNT", "0") or 0)
+
+          changed_summary = read_text("/tmp/tg_changed_summary.txt")
+          missing_preview = read_text("/tmp/tg_missing_preview.txt")
+
+          parts = []
+          if has_changes:
+              parts.append(
+                  f"🚀 <b>Romeo 资产更新通知</b>\n"
+                  f"⏰ 时间：<code>{date_str}</code>\n"
+                  f"📦 变更数量：<code>{total_count}</code> 个文件"
+              )
+              if changed_summary:
+                  parts.append(f"<pre>{esc(changed_summary)}</pre>")
+              if verbose_diff and total_count > 25:
+                  parts.append(f"<i>...等共 {total_count} 个文件</i>")
+          else:
+              parts.append(
+                  f"⚠️ <b>Romeo 合并缺失诊断提醒</b>\n"
+                  f"⏰ 时间：<code>{date_str}</code>\n"
+                  f"📦 本次无新增/变更文件推送"
+              )
+
+          if missing_count > 0:
+              miss_block = f"⚠️ <b>合并缺失告警（<code>{missing_count}</code> 项）：</b>\n<pre>{esc(missing_preview)}</pre>"
+              if missing_count > 15:
+                  miss_block += f"\n<i>...等共 {missing_count} 项缺失</i>"
+              parts.append(miss_block)
+
+          print("\n\n".join(parts))
+          PYEOF
 
             curl -sS -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
               -d chat_id="$CLEAN_CHAT_ID" \
-              -d parse_mode="Markdown" \
-              --data-urlencode text="$MSG" > /dev/null \
+              -d parse_mode="HTML" \
+              --data-urlencode text@/tmp/tg_msg.html > /dev/null \
               || echo "⚠️ Telegram notification failed (exit $?), skipped."
           fi
 
