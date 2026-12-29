@@ -162,7 +162,9 @@ jobs:
                 Engine_Ruleset) [[ "${{ inputs.run_engine_ruleset }}" == "true" ]] && should_run=true ;;
               esac
             fi
-            [[ "$should_run" != "true" ]] && echo "skip=true" >> "$GITHUB_OUTPUT"
+            if [[ "$should_run" != "true" ]]; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
       - name: Checkout Private Assets
