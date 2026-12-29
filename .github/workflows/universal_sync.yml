@@ -251,7 +251,7 @@ jobs:
             fi
           fi
 
-  # 2. 合并资产并推送到公开库
+  # 2. 合并资产、推送到公开库并清理旧运行记录
   final-merge:
     needs: [purge-private, sync-manager]
     timeout-minutes: 20
@@ -264,6 +264,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     env:
       REPO_OWNER: ${{ github.repository_owner }}
       PRUNE_UNUSED_JS: ${{ github.event.inputs.prune_unused_js || 'false' }}
@@ -409,19 +410,11 @@ jobs:
           COMMIT_URL="$COMMIT_URL" \
           python3 "${HELPERS_DIR}/send_tg_notify.py"
 
-  cleanup:
-    needs: final-merge
-    if: always()
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-      issues: write
-      contents: read
-    steps:
       - name: Delete old workflow runs
+        if: always()
         uses: Mattraks/delete-workflow-runs@v2
         with:
           token: ${{ github.token }}
           repository: ${{ github.repository }}
           retain_days: 3
-          keep_minimum_runs: 1
+          keep_minimum_runs: 3
