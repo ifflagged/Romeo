@@ -56,11 +56,15 @@ on:
         type: boolean
         required: false
         default: false
-      tg_verbose_diff:
-        description: '🔔 通知明细：TG 推送完整文件变更列表（默认关闭，使用归组精简版）'
-        type: boolean
+      tg_diff_mode:
+        description: '🔔 TG 通知模式（默认归组精简+内容变更摘要）'
+        type: choice
         required: false
-        default: false
+        default: 'summary_with_diff'
+        options:
+          - summary_with_diff
+          - summary
+          - verbose
 
 env:
   PRIVATE_REPO: ${{ github.repository_owner }}/Juliet
@@ -348,32 +352,44 @@ jobs:
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
-          TG_VERBOSE_DIFF: ${{ github.event.inputs.tg_verbose_diff || 'false' }}
+          TG_DIFF_MODE: ${{ github.event.inputs.tg_diff_mode || 'summary_with_diff' }}
         run: |
           git config --global user.name "${REPO_OWNER:-GitHub-Actions}"
           git config --global user.email "${REPO_OWNER:-actions}@users.noreply.github.com"
           [ -d "Modules" ] && git add -A Modules
           [ -d "Rulesets" ] && git add -A Rulesets
 
+          HELPERS_DIR="../.remote_logic/Scripts/${CURRENT_REPO_NAME}/helpers"
           DATE="$(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')"
           HAS_GIT_CHANGES=false
           TOTAL_COUNT=0
+          COMMIT_URL=""
           : > /tmp/tg_changed_summary.txt
           : > /tmp/tg_missing_preview.txt
+          : > /tmp/raw_patch.txt
 
           if ! git diff --staged --quiet; then
             HAS_GIT_CHANGES=true
             git diff --staged --name-status > /tmp/raw_diff.txt
             TOTAL_COUNT=$(grep -c . /tmp/raw_diff.txt || true)
 
-            if [[ "${TG_VERBOSE_DIFF}" == "true" ]]; then
-              head -n 25 /tmp/raw_diff.txt > /tmp/tg_changed_summary.txt
-            else
-              python3 "../.remote_logic/Scripts/${CURRENT_REPO_NAME}/helpers/format_tg_diff.py" /tmp/raw_diff.txt > /tmp/tg_changed_summary.txt
-            fi
+            case "${TG_DIFF_MODE}" in
+              verbose)
+                head -n 25 /tmp/raw_diff.txt > /tmp/tg_changed_summary.txt
+                ;;
+              summary)
+                python3 "${HELPERS_DIR}/format_tg_diff.py" /tmp/raw_diff.txt > /tmp/tg_changed_summary.txt
+                ;;
+              *)
+                git diff --staged -U0 -- "Modules/Surge/*" "Modules/Loon/*" "Modules/Shadowrocket/*" > /tmp/raw_patch.txt || true
+                python3 "${HELPERS_DIR}/format_tg_diff.py" /tmp/raw_diff.txt --patch /tmp/raw_patch.txt > /tmp/tg_changed_summary.txt
+                ;;
+            esac
 
             git commit -m "Love from Juliet"
+            COMMIT_SHA=$(git rev-parse HEAD)
             git push origin HEAD:main
+            COMMIT_URL="https://github.com/${PUBLIC_REPO}/commit/${COMMIT_SHA}"
           fi
 
           MISSING_COUNT=0
@@ -383,69 +399,13 @@ jobs:
             head -n 15 /tmp/tg_missing_unique.txt > /tmp/tg_missing_preview.txt
           fi
 
-          if [[ -n "$TG_BOT_TOKEN" && -n "$TG_CHAT_ID" ]] && [[ "$HAS_GIT_CHANGES" == "true" || "$MISSING_COUNT" -gt 0 ]]; then
-            CLEAN_TOKEN=$(printf '%s' "$TG_BOT_TOKEN" | tr -d '[:space:]')
-            CLEAN_CHAT_ID=$(printf '%s' "$TG_CHAT_ID" | tr -d '[:space:]')
-
-            DATE="$DATE" \
-            HAS_GIT_CHANGES="$HAS_GIT_CHANGES" \
-            TOTAL_COUNT="$TOTAL_COUNT" \
-            TG_VERBOSE_DIFF="${TG_VERBOSE_DIFF}" \
-            MISSING_COUNT="$MISSING_COUNT" \
-            python3 - << 'PYEOF' > /tmp/tg_msg.html
-          import html
-          import os
-
-          def read_text(path):
-              if not os.path.isfile(path):
-                  return ""
-              with open(path, "r", encoding="utf-8", errors="replace") as f:
-                  return f.read().strip()
-
-          esc = lambda s: html.escape(s, quote=False)
-
-          date_str = esc(os.environ.get("DATE", ""))
-          has_changes = os.environ.get("HAS_GIT_CHANGES") == "true"
-          total_count = int(os.environ.get("TOTAL_COUNT", "0") or 0)
-          verbose_diff = os.environ.get("TG_VERBOSE_DIFF", "false") == "true"
-          missing_count = int(os.environ.get("MISSING_COUNT", "0") or 0)
-
-          changed_summary = read_text("/tmp/tg_changed_summary.txt")
-          missing_preview = read_text("/tmp/tg_missing_preview.txt")
-
-          parts = []
-          if has_changes:
-              parts.append(
-                  f"🚀 <b>Romeo 资产更新通知</b>\n"
-                  f"⏰ 时间：<code>{date_str}</code>\n"
-                  f"📦 变更数量：<code>{total_count}</code> 个文件"
-              )
-              if changed_summary:
-                  parts.append(f"<pre>{esc(changed_summary)}</pre>")
-              if verbose_diff and total_count > 25:
-                  parts.append(f"<i>...等共 {total_count} 个文件</i>")
-          else:
-              parts.append(
-                  f"⚠️ <b>Romeo 合并缺失诊断提醒</b>\n"
-                  f"⏰ 时间：<code>{date_str}</code>\n"
-                  f"📦 本次无新增/变更文件推送"
-              )
-
-          if missing_count > 0:
-              miss_block = f"⚠️ <b>合并缺失告警（<code>{missing_count}</code> 项）：</b>\n<pre>{esc(missing_preview)}</pre>"
-              if missing_count > 15:
-                  miss_block += f"\n<i>...等共 {missing_count} 项缺失</i>"
-              parts.append(miss_block)
-
-          print("\n\n".join(parts))
-          PYEOF
-
-            curl -sS -X POST "https://api.telegram.org/bot${CLEAN_TOKEN}/sendMessage" \
-              -d chat_id="$CLEAN_CHAT_ID" \
-              -d parse_mode="HTML" \
-              --data-urlencode text@/tmp/tg_msg.html > /dev/null \
-              || echo "⚠️ Telegram notification failed (exit $?), skipped."
-          fi
+          DATE="$DATE" \
+          HAS_GIT_CHANGES="$HAS_GIT_CHANGES" \
+          TOTAL_COUNT="$TOTAL_COUNT" \
+          TG_DIFF_MODE="${TG_DIFF_MODE}" \
+          MISSING_COUNT="$MISSING_COUNT" \
+          COMMIT_URL="$COMMIT_URL" \
+          python3 "${HELPERS_DIR}/send_tg_notify.py"
 
   cleanup:
     needs: final-merge
