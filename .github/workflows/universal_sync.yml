@@ -32,12 +32,12 @@ on:
         required: false
         default: false
       target_author:
-        description: '🎯 指定作者过滤（可选，留空处理全部；支持单个或逗号分隔如 AuthorA,AuthorB）'
+        description: '🎯 指定作者过滤（可选，留空处理全部；支持单个或逗号分隔）'
         type: string
         required: false
         default: ''
       purge_targets:
-        description: '🗑️ 定向清理私库资产（可选，逗号分隔；支持 作者名 / 作者名/文件名 / 作者名/模块名/文件名，支持通配符 *）'
+        description: '🗑️ 定向清理私库资产（可选，逗号分隔；支持 作者 / 作者/名称 / 作者/模块/文件，支持通配符 *）'
         type: string
         required: false
         default: ''
@@ -47,12 +47,17 @@ on:
         required: false
         default: false
       prune_unused_js:
-        description: '🧹 清理公开库：移除已弃用的旧 JS/JSON/JQ 存根'
+        description: '🧹 清理公开库：立即移除已弃用的旧 JS/JSON/JQ 存根'
         type: boolean
         required: false
         default: false
       prune_unused_rulesets:
-        description: '🧹 清理公开库：移除私库已不存在的旧 Ruleset 文件'
+        description: '🧹 清理公开库：立即移除私库已不存在的旧 Ruleset 文件'
+        type: boolean
+        required: false
+        default: false
+      tg_verbose_diff:
+        description: '🔔 通知明细：TG 推送完整文件变更列表（默认关闭，使用归组精简版）'
         type: boolean
         required: false
         default: false
@@ -121,13 +126,13 @@ jobs:
 
           for item in items:
               item = item.strip("/")
-              # 安全拦截：防止误输入 * 或 */* 清空全库
+              # 安全拦截：防止误输入过宽通配符清空全库
               if not item.strip("*?/"):
                   print(f"⚠️ Refusing overly broad wildcard pattern: '{item}'")
                   continue
 
               if "/" not in item:
-                  # 模式 A：整作者目录清理（支持通配符，如 Author*）
+                  # 模式 A：整作者目录清理（支持通配符）
                   author_pat = item
                   print(f"🔍 Purging author assets matching: {author_pat}")
                   for base in ("Modules", "Rulesets"):
@@ -140,7 +145,7 @@ jobs:
                   if len(parts) < 2:
                       continue
 
-                  # 模式 C：作者/模块名/文件名（精准清理 Modules/JavaScript/<作者>/<模块>/<文件>）
+                  # 模式 C：作者/模块名/文件名（精准清理 JS 子目录内文件）
                   if len(parts) >= 3:
                       author_pat, module_pat, file_pat = parts[0], parts[1], os.path.basename(parts[2])
                       if not file_pat.strip("*?"):
@@ -157,7 +162,7 @@ jobs:
                                   remove_path(full_p)
                       continue
 
-                  # 模式 B：作者/模块名清理
+                  # 模式 B：作者/模块或规则名清理
                   author_pat, target_pat = parts[0], os.path.basename(parts[1])
 
                   if not target_pat.strip("*?"):
@@ -165,7 +170,7 @@ jobs:
                       continue
 
                   if "*" in target_pat or "?" in target_pat:
-                      # 通配符模式（支持如 Author/BiliBili* 或 Author/*VIP，大小写不敏感）
+                      # 通配符匹配模式（大小写不敏感）
                       stem_pat, ext_pat = os.path.splitext(target_pat)
                       if ext_pat.lower() not in known_exts:
                           stem_pat = target_pat
@@ -194,7 +199,7 @@ jobs:
                                   if fnmatch.fnmatch(sub_name.lower(), stem_pat_low):
                                       remove_path(os.path.join(js_author_dir, sub_name))
                   else:
-                      # 精确匹配模式：只匹配 exact_stem + 已知扩展名，不把中间点号当通配符
+                      # 精确匹配模式：按完整文件名主干与已知扩展名匹配
                       stem, ext = os.path.splitext(target_pat)
                       if ext.lower() not in known_exts:
                           stem = target_pat
@@ -283,7 +288,7 @@ jobs:
             fi
           fi
 
-      # 1. 检出私库 (Juliet，强制拉取最新分支以包含 purge-private 的清理结果)
+      # 1. 检出私库资产（拉取最新提交以包含定向清理结果）
       - name: Checkout Private Assets
         uses: actions/checkout@v6
         if: steps.check.outputs.skip != 'true'
@@ -293,7 +298,7 @@ jobs:
           token: ${{ secrets.ACTION_TOKEN }}
           fetch-depth: 1
 
-      # 2. 检出核心逻辑代码仓
+      # 2. 检出核心逻辑脚本仓
       - name: Checkout Logic Scripts
         if: steps.check.outputs.skip != 'true'
         uses: actions/checkout@v6
@@ -449,7 +454,7 @@ jobs:
 
           BEFORE_SNAPSHOT="$BEFORE_SNAPSHOT" python3 /tmp/prune_upstream_deleted.py
 
-      # 4. 将生成的中间资产推送到私库 Juliet（支持并发冲突自动消解）
+      # 4. 将生成的中间资产推送到私库（支持并发冲突自动重试消解）
       - name: Push to Juliet
         if: steps.check.outputs.skip != 'true'
         run: |
@@ -506,7 +511,7 @@ jobs:
       PRUNE_UNUSED_RULESETS: ${{ github.event.inputs.prune_unused_rulesets || 'false' }}
       DEPRECATED_RETENTION_DAYS: '60'
     steps:
-      # 1. 检出私库 Juliet（强制拉取最新分支提交）
+      # 1. 检出私库资产
       - name: Checkout Private Assets
         uses: actions/checkout@v6
         with:
@@ -515,7 +520,7 @@ jobs:
           token: ${{ secrets.ACTION_TOKEN }}
           fetch-depth: 1
 
-      # 2. 检出逻辑脚本
+      # 2. 检出逻辑脚本仓
       - name: Checkout Logic Scripts
         uses: actions/checkout@v6
         with:
@@ -523,7 +528,7 @@ jobs:
           path: .remote_logic
           token: ${{ secrets.ACTION_TOKEN }}
 
-      # 3. 检出当前公开库 (Romeo) 作为推送目标
+      # 3. 检出公开目标仓
       - name: Checkout Public Target Repo
         uses: actions/checkout@v6
         with:
@@ -531,7 +536,7 @@ jobs:
           path: target_romeo
           token: ${{ github.token }}
 
-      # 4. 合并模块、同步引用资产并执行 60 天弃用自动清理
+      # 4. 合并模块、同步引用资产并执行弃用资产定期清理
       - name: Run Merge and Assemble
         run: |
           pip install -q requests
@@ -549,7 +554,7 @@ jobs:
           done
           wait
 
-          # 先同步 Rulesets 到公开库（可选立即删除已移除的旧规则集）
+          # 同步 Rulesets 到公开库（可选立即删除私库已移除的文件）
           if [ -d "Rulesets" ]; then
             mkdir -p target_romeo/Rulesets
             if [ "${PRUNE_UNUSED_RULESETS}" = "true" ]; then
@@ -561,7 +566,7 @@ jobs:
             fi
           fi
 
-          # 统一处理 JS/JSON/JQ 存根同步与 60 天弃用资产自动清理（共用同一套活跃集合口径）
+          # 统一处理引用资产同步与超期弃用资产清理
           cat << 'PYEOF' > /tmp/sync_and_prune_assets.py
           from datetime import datetime, timezone
           import glob
@@ -600,7 +605,7 @@ jobs:
                   clean_rel = urllib.parse.unquote(match.split("?")[0].split("#")[0]).strip()
                   active_js.add(clean_rel)
 
-          # 2. 立即清理或保留旧 JS/JSON/JQ 存根，并同步当前被引用的资产
+          # 2. 按开关立即清理或保留旧 JS 存根，并同步当前被引用的资产
           target_js_root = os.path.join(romeo_root, "Modules", "JavaScript")
           if prune_unused_js and os.path.exists(target_js_root):
               removed_now = 0
@@ -633,7 +638,7 @@ jobs:
               f"(out of {len(active_js)} unique references)."
           )
 
-          # 3. 计算当前活跃的 Rulesets 集合（私库 Juliet/Rulesets 中仍存在的文件）
+          # 3. 计算当前活跃的 Rulesets 集合
           active_rulesets = set()
           if os.path.isdir("Rulesets"):
               for root, _, files in os.walk("Rulesets"):
@@ -655,7 +660,7 @@ jobs:
                       rel = os.path.relpath(full_p, start=romeo_root).replace("\\", "/")
                       managed_files.add(rel)
 
-          # 5. 更新弃用追踪表并清理连续弃用满 60 天的文件
+          # 5. 更新弃用追踪表并清理超过保留天数的文件
           tracker = {}
           if os.path.isfile(tracker_path):
               try:
@@ -694,7 +699,7 @@ jobs:
               else:
                   new_tracker[rel] = first_seen_str
 
-          # 6. 清理删空后的目录
+          # 6. 清理删空后的子目录
           for sub in [os.path.join("Modules", "JavaScript"), "Rulesets"]:
               scan_root = os.path.join(romeo_root, sub)
               if not os.path.isdir(scan_root):
@@ -703,7 +708,7 @@ jobs:
                   if root != scan_root and not dirs and not files:
                       os.rmdir(root)
 
-          # 7. 写回追踪表到私库 Juliet/.github/deprecated_tracker.json
+          # 7. 写回追踪表到私库 .github 目录
           os.makedirs(os.path.dirname(tracker_path), exist_ok=True)
           with open(tracker_path, "w", encoding="utf-8") as f:
               json.dump(new_tracker, f, ensure_ascii=False, indent=2, sort_keys=True)
@@ -717,7 +722,7 @@ jobs:
 
           python3 /tmp/sync_and_prune_assets.py
 
-          # 将合并后的最终模块复制到公开库 target_romeo/Modules/
+          # 复制合并后的最终模块到公开库
           for plat in Surge Loon Shadowrocket; do
             if [ -d "Modules/$plat" ]; then
               mkdir -p "target_romeo/Modules/$plat"
@@ -725,12 +730,12 @@ jobs:
             fi
           done
 
-      # 5. 保存合并成品快照与弃用追踪表到私库 (Juliet)
+      # 5. 分别提交合并快照与弃用追踪表到私库
       - name: Save Merged Assets to Juliet
         run: |
           git config --global user.name "${REPO_OWNER:-GitHub-Actions}"
           git config --global user.email "${REPO_OWNER:-actions}@users.noreply.github.com"
-          
+
           git add -f Modules/Surge/*.* Modules/Loon/*.* Modules/Shadowrocket/*.* 2>/dev/null || true
           if ! git diff --staged --quiet; then
             git commit -m "Save merged module snapshots"
@@ -741,17 +746,18 @@ jobs:
             git commit -m "Update deprecated tracker"
           fi
 
-          if [ -n "$(git log origin/${PRIVATE_BRANCH}..HEAD --oneline 2>/dev/null)" ]; then
+          if [ -n "$(git log "origin/${PRIVATE_BRANCH}..HEAD" --oneline 2>/dev/null)" ]; then
             git pull --rebase -X theirs origin "${PRIVATE_BRANCH}"
             git push origin "HEAD:${PRIVATE_BRANCH}"
           fi
 
-      # 6. 推送最终成品到公开库 (Romeo) 并发送 TG 通知（归组精简 + 缺失告警）
+      # 6. 推送最终成品到公开库并发送 TG 通知（默认归组精简，可通过开关切换为详细列表）
       - name: Push Merged Assets to Romeo
         working-directory: target_romeo
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          TG_VERBOSE_DIFF: ${{ github.event.inputs.tg_verbose_diff || 'false' }}
         run: |
           git config --global user.name "${REPO_OWNER:-GitHub-Actions}"
           git config --global user.email "${REPO_OWNER:-actions}@users.noreply.github.com"
@@ -762,25 +768,36 @@ jobs:
           HAS_GIT_CHANGES=false
           TOTAL_COUNT=0
           CHANGED_SUMMARY=""
+          EXTRA_FOOTER=""
 
           if ! git diff --staged --quiet; then
             HAS_GIT_CHANGES=true
-            RAW_DIFF=$(git diff --staged --name-status)
-            TOTAL_COUNT=$(printf '%s\n' "$RAW_DIFF" | grep -c . || true)
+            git diff --staged --name-status > /tmp/raw_diff.txt
+            TOTAL_COUNT=$(grep -c . /tmp/raw_diff.txt || true)
 
-            CHANGED_SUMMARY=$(python3 - << 'PYEOF' "$RAW_DIFF"
-          import os, re, sys
+            if [[ "${TG_VERBOSE_DIFF}" == "true" ]]; then
+              # 详细模式：保留原始变更状态与路径
+              CHANGED_SUMMARY=$(head -n 25 /tmp/raw_diff.txt)
+              if [ "$TOTAL_COUNT" -gt 25 ]; then
+                EXTRA_FOOTER=$(printf '\n_...等共 %s 个文件_' "$TOTAL_COUNT")
+              fi
+            else
+              # 精简模式：按类型分组并合并同名平台与衍生版本
+              CHANGED_SUMMARY=$(python3 - << 'PYEOF'
+          import os, re
           from collections import defaultdict
 
-          raw = sys.argv[1].strip()
+          with open("/tmp/raw_diff.txt", "r", encoding="utf-8") as f:
+              raw = f.read().strip()
+
           PLAT_ORDER = {"Surge": 0, "Loon": 1, "SR": 2}
           PLAT_ALIAS = {"Surge": "Surge", "Loon": "Loon", "Shadowrocket": "SR"}
 
-          mod_platforms = defaultdict(set)    # (status, stem) -> {Surge, Loon, SR}
+          mod_platforms = defaultdict(set)    # (status, stem) -> {平台缩写}
           mod_count = 0
-          js_groups = defaultdict(list)       # (status, author) -> [short_name, ...]
+          js_groups = defaultdict(list)       # (status, author) -> [精简文件名]
           js_count = 0
-          rule_groups = defaultdict(list)     # (status, plat/author) -> [file, ...]
+          rule_groups = defaultdict(list)     # (status, platform/author) -> [文件名]
           rule_count = 0
           other_items = []
 
@@ -810,14 +827,14 @@ jobs:
               parts = line.split("\t")
               if len(parts) < 2:
                   continue
-              status = parts[0][0]  # A / M / D / R
+              status = parts[0][0]
               path = parts[-1].replace("\\", "/")
 
               if path.startswith("Modules/JavaScript/"):
                   segs = path.split("/")
                   if len(segs) >= 4:
                       author, fname = segs[2], segs[-1]
-                      # 去掉重复的作者名前缀
+                      # 去除与作者目录重名的文件前缀及常见脚本后缀
                       short = re.sub(rf"^{re.escape(author)}[_-]", "", fname, flags=re.IGNORECASE)
                       if short.lower().endswith(".js"):
                           short = short[:-3]
@@ -888,7 +905,8 @@ jobs:
 
           print("\n\n".join(sections))
           PYEOF
-            )
+              )
+            fi
 
             git commit -m "Love from Juliet"
             git push origin HEAD:main
@@ -911,7 +929,7 @@ jobs:
             CLEAN_CHAT_ID=$(printf '%s' "$TG_CHAT_ID" | tr -d '[:space:]')
 
             if [[ "$HAS_GIT_CHANGES" == "true" ]]; then
-              MSG=$(printf '🚀 *Romeo 资产更新通知*\n⏰ 时间：`%s`\n📦 变更数量：`%s` 个文件\n\n```\n%s\n```%s' "$DATE" "$TOTAL_COUNT" "$CHANGED_SUMMARY" "$MISSING_SUMMARY")
+              MSG=$(printf '🚀 *Romeo 资产更新通知*\n⏰ 时间：`%s`\n📦 变更数量：`%s` 个文件\n\n```\n%s\n```%s%s' "$DATE" "$TOTAL_COUNT" "$CHANGED_SUMMARY" "$EXTRA_FOOTER" "$MISSING_SUMMARY")
             else
               MSG=$(printf '⚠️ *Romeo 合并缺失诊断提醒*\n⏰ 时间：`%s`\n📦 本次无新增/变更文件推送%s' "$DATE" "$MISSING_SUMMARY")
             fi
