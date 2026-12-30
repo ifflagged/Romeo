@@ -683,12 +683,12 @@ DOMAIN,shark-default.meituan.com,REJECT
 AND,((DOMAIN-SUFFIX,dianping.com),(DOMAIN-KEYWORD,mquic-)),REJECT
 AND,((DOMAIN-SUFFIX,dianping.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN,mapi.dianping.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT
-DOMAIN,httpdns.meituan.com,REJECT
-DOMAIN,httpdnsvip.meituan.com,REJECT
-DOMAIN,httpdnsmultiapi.meituan.com,REJECT
-DOMAIN,httpdnsmultiapivip.meituan.com,REJECT
-DOMAIN,dnspod.meituan.httpdns.qcloud.com,REJECT
-DOMAIN,dnspod.meituan.httpdns.start.qcloud.com,REJECT
+DOMAIN,httpdns.meituan.com,REJECT,extended-matching
+DOMAIN,httpdnsvip.meituan.com,REJECT,extended-matching
+DOMAIN,httpdnsmultiapi.meituan.com,REJECT,extended-matching
+DOMAIN,httpdnsmultiapivip.meituan.com,REJECT,extended-matching
+DOMAIN,dnspod.meituan.httpdns.qcloud.com,REJECT,extended-matching
+DOMAIN,dnspod.meituan.httpdns.start.qcloud.com,REJECT,extended-matching
 IP-CIDR,202.90.108.68/32,REJECT,no-resolve
 IP-CIDR,202.90.110.48/32,REJECT,no-resolve
 IP-CIDR,103.63.160.63/32,REJECT,no-resolve
@@ -753,10 +753,13 @@ DOMAIN-SUFFIX,h-adashx.ut.fliggy.com,REJECT
 DOMAIN-SUFFIX,wgo.mmstat.com,REJECT
 DOMAIN-SUFFIX,log.mmstat.com,REJECT
 DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT
-# MT
-DOMAIN,shark-mt.meituan.com,REJECT
-DOMAIN,shark-ps.meituan.com,REJECT
-DOMAIN,shark-wm.sankuai.com,REJECT
+# Meituan.AdBlock
+DOMAIN,shark-mt.meituan.com,REJECT,extended-matching
+DOMAIN,shark-default.meituan.com,REJECT,extended-matching
+DOMAIN,shark-dp.meituan.com,REJECT,extended-matching
+DOMAIN,shark-ps.meituan.com,REJECT,extended-matching
+DOMAIN,shark-wm.sankuai.com,REJECT,extended-matching
+DOMAIN,shark.dianping.com,REJECT,extended-matching
 IP-CIDR,202.90.108.69/32,REJECT,no-resolve
 IP-CIDR,202.90.110.45/32,REJECT,no-resolve
 IP-CIDR,202.90.108.67/32,REJECT,no-resolve
@@ -1237,6 +1240,7 @@ iosapps.itunes.apple.com = iosapps.itunes.apple.com.download.ks-cdn.com
 ^https?:\/\/mapi\.dianping\.com\/mapi\/operating\/loadsplashconfig\.bin - reject
 ^https?:\/\/mapi\.dianping\.com\/mapi\/useroperation\/activity\/visualpage\/ - reject
 # TaobaoFlashPure
+^https?:\/\/shopping\.ele\.me\/(n[a-z](?!0be1f1a5)[0-9a-f]{32}\.json) https://dorangesource.alicdn.com/$1 302
 ^https?:\/\/elemecdn\.com\/.+\/sitemap - reject
 ^https?:\/\/fuss10\.elemecdn\.com\/.+\/w\/(?:640|750|1080|1125|1170|1179|1206|1290)\/h\/\d{3,4} - reject
 ^https?:\/\/(?:nr-op|cube)\.elemecdn\.com\/[\w\/-]+\.(?:jpeg|jpg|png)\?(?:[^#?&]+&)*x-oss-process=image\/resize,m_fill,w_(?:1\d{3}|6\d{2}|750),h_(?:1[2-9]\d{2}|2\d{3}|8\d{2})(?:\/|\/format,webp\/|$) - reject
@@ -1247,8 +1251,8 @@ iosapps.itunes.apple.com = iosapps.itunes.apple.com.download.ks-cdn.com
 ^https?:\/\/sytgate\.jslife\.com\.cn\/data-report-gateway\/syt-data-report\/receive - reject
 # mihome
 ^https?:\/\/home\.mi\.com\/cgi-op\/api\/v\d\/recommendation - reject
-# MT
-^https?:\/\/(httpdns|httpdnsvip|httpdnsmultiapi|httpdnsmultiapivip)\.meituan\.com\/ - reject
+# Meituan.AdBlock
+^https?://(httpdns|httpdnsvip|httpdnsmultiapi|httpdnsmultiapivip)\.meituan\.com/ - reject
 # qunar
 ^https?:\/\/client\.qunar\.com\/pitcher-proxy\?(?:[^#?&]+&)*qrt=p_splashAd - reject
 ^https?:\/\/slugger\.qunar\.com\/slugger-proxy\?(?:[^#?&]+&)*qrt=home_notice_banner - reject
@@ -1315,6 +1319,15 @@ http-response-jq ^https:\/\/ddpay\.xiaojukeji\.com\/ddpay\/api\/manhattan-small-
 http-response-jq ^https:\/\/ddpay\.xiaojukeji\.com\/ddpay\/api\/manhattan-small-change\/get-apollo-config '.data.result.hideList = []'
 # DiDi-Custom
 http-response-jq ^https:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d\/core '.data.order_cards.nav_list_card.data |= map(select(.nav_id == "dache_anycar" or .nav_id == "bike" or .nav_id == "nav_more_v3")) | .data.disorder_cards.bottom_nav_list.data |= map(select(.id == "v6x_home" or .id == "home_page" or .id == "user_center")) | .data.disorder_cards.top_nav_list.data.top_nav_info |= map(select(.nav_id == "chu_xing"))'
+# Meituan.AdBlock
+http-response-jq ^https?://apimobile\.meituan\.com/aggroup/indexTab 'if ((.data?.resource?.tabArea? // null) | type) == "array" and ([.data.resource.tabArea[] | .tabName? // ""] | index("homepage") != null and index("mine") != null) then .data.resource.tabArea |= map(select((.tabName? // "") != "video" and (.tabName? // "") != "xiaotuan")) end'
+http-response-jq ^https?://feedguess\.meituan\.com/lycoris/scene/(gwc_feed1_2265|personalcenter_2154)(\?|$) 'if (.data | type) == "array" then .data = [] | .bottom = true | .ext = (if (.ext | type) == "object" then .ext else {} end) | .ext.forbidByExp = true end'
+http-response-jq ^https?://mt-personalcenter\.meituan\.com/usercenter/display 'if (.children | type) == "array" then .children |= map(select((.name? // "") as $n | $n != "mine_cross_recommend" and $n != "mine_walletV3" and $n != "mine_serviceV3")) end'
+http-response-jq ^https?://apimobile\.meituan\.com/group/v1/deal/searchpage/defaultword '(if ((.searchIntroduceResponse?.defaultWordRes?.defaultWordItems? // null) | type) == "array" then .searchIntroduceResponse.defaultWordRes.defaultWordItems = [] end) | (if ((.searchIntroduceResponse?.HotWordInfos? // null) | type) == "array" then .searchIntroduceResponse.HotWordInfos = [] end)'
+http-response-jq ^https?://apimobile\.meituan\.com/group/v1/deal/searchpage/hotword/city/divide/hotrecommend/ '(if ((.data?.segmentsV2? // null) | type) == "array" then .data.segmentsV2 |= map(if ((.hotwordSegments? // null) | type) != "array" then . else (.hotwordSegments | length) as $n | .hotwordSegments |= map(select((.pageName? // "") != "EntranceHotwordsV2Hotwords" and (.pageName? // "") != "EntranceHotwordsV2ContentCard")) | select($n == 0 or (.hotwordSegments | length) > 0) end) end) | (if ((.data?.aiSearchBubble?.bubbleTexts? // null) | type) == "array" then .data.aiSearchBubble.bubbleTexts = [] end)'
+http-response-jq ^https?://assistify\.meituan\.com/assistant/getAppClientHornConfig '(.data | fromjson) as $d | if ($d | type) == "object" and ($d.skills | type) == "object" and ($d.skills | length) > 0 then .data = (($d | .skills = {}) | tojson) end'
+http-response-jq ^https?://mop\.meituan\.com/mop/entry/shoppingCartEntry '(if ((.resourcesMap?.topBannerArea? // null) | type) == "array" then .resourcesMap.topBannerArea = [] end) | (if ((.resource?.topBannerArea? // null) | type) == "array" then .resource.topBannerArea = [] end) | (if ((.data?.resourcesMap?.topBannerArea? // null) | type) == "array" then .data.resourcesMap.topBannerArea = [] end) | (if ((.data?.resource?.topBannerArea? // null) | type) == "array" then .data.resource.topBannerArea = [] end)'
+http-response-jq ^https?://mop\.meituan\.com/api/entryModule/startupPicture '(if ((.resourcesMap?.startupPicArea? // null) | type) == "array" then .resourcesMap.startupPicArea = [] end) | (if ((.resource?.startupPicArea? // null) | type) == "array" then .resource.startupPicArea = [] end) | (if ((.data?.resourcesMap?.startupPicArea? // null) | type) == "array" then .data.resourcesMap.startupPicArea = [] end) | (if ((.data?.resource?.startupPicArea? // null) | type) == "array" then .data.resource.startupPicArea = [] end)'
 # smzdm
 http-response-jq (?i)^https:\/\/app-api\.smzdm\.com\/util\/update$ 'if ((getpath(["data"]) // {}) | has("silence_local_push")) then (setpath(["data","silence_local_push"]; 0)) else . end'
 http-response-jq (?i)^https:\/\/app-api\.smzdm\.com\/util\/update$ 'if ((getpath(["data"]) // {}) | has("baichuan_redirect_switch")) then (setpath(["data","baichuan_redirect_switch"]; 0)) else . end'
@@ -1716,23 +1729,16 @@ Dianping Halo = type=http-response, pattern=^https?:\/\/mapi\.dianping\.com\/map
 订阅解锁 = type=http-response, pattern=(?i)^https?:\/\/(?:ios-api-[a-z0-9-]+|api\d+)\.duolingo\.(?:com|cn)\/(?:\d{4}-\d{1,2}-\d{1,2}\/batch|.*\/users\/[^/?#]+(?:[?#]|$)), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/TomCatXue/Duolingo/TomCatXue_duolingo.batch.js, requires-body=true, timeout=60
 功能清单 = type=http-response, pattern=(?i)^https?:\/\/(?:ios-api-[a-z0-9-]+|api\d+)\.duolingo\.(?:com|cn)\/.*\/(?:available-features|advertisable-features), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/TomCatXue/Duolingo/TomCatXue_duolingo.features.js, requires-body=true, timeout=60
 # TaobaoFlashPure
-TaobaoFlashPure-Settings = type=http-request, pattern=^https?:\/\/shopping\.ele\.me\/tbpure\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TaobaoFlashPure/Hey-sayiwanna_TaobaoFlashPure.v24.js, requires-body=true, max-size=65536, script-update-interval=86400, timeout=8
+TaobaoFlashPure-Settings = type=http-request, pattern=^https?:\/\/shopping\.ele\.me\/tbpure\/(?!island), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TaobaoFlashPure/Hey-sayiwanna_TaobaoFlashPure.v24.js, requires-body=true, max-size=65536, script-update-interval=86400, timeout=8
 TaobaoFlashPure-Core = type=http-response, pattern=^https?:\/\/(?:alsc-config\.ele\.me\/api\/config\/app\/route|ele-jarvis\.oss-cn-shanghai\.aliyuncs\.com\/jarvis-config\/client\/eleme\/expired-exp-config\.json|(?:[\w-]+\.)?ele\.me\/gw\/mtop\.(?:alsc\.(?:eleme\.miniapp\.(?:collection\.)?homepagev\d+(?:\.static|\.meishi)?|eleme\.order\.detail\.(?:build|adjust|secondpage\.adjust|tb\.window)|personal\.(?:queryminecenter(?:feeds)?|collectminecenterfeeds)|homepage\.kingkong\.querykingkongs|waimai\.(?:victoria|jarvis)\.abtest\.app\.query|upp\.tbet\.send|notify\.(?:querymisthomecenterbyuserid|msgcenter(?:first|second)pageinfo))|hasee\.pizzaservice\.getresourcesdata|ele\.rights\.(?:page|component)\.recall|relationrecommend\.elemetinyapprecommend\.recommend|ele\.waimai\.channel\.pagequery))(?:\/|\?|$), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TaobaoFlashPure/Hey-sayiwanna_TaobaoFlashPure.v24.js, requires-body=true, max-size=2097152, script-update-interval=86400, timeout=8
+TaobaoFlashIsland-Notify = type=http-response, pattern=^https?:\/\/(?:shopping|waimai-guide)\.ele\.me\/gw\/mtop\.(?:alsc\.user\.(?:session\.ele\.check|detail\.query|tag\.check)|client\.mudp\.ios\.vrmodel|alsc\.miniapp\.dailyreport|ele\.alsc\.growth\.crab\.scene\.restore\.query|alsc\.victoria\.webpage|alsc\.impaas\.queryclientswitchs)\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TaobaoFlashPure/Hey-sayiwanna_TaobaoFlashIsland.v2.js, script-update-interval=86400, timeout=5
+TaobaoFlashIsland-File = type=http-request, pattern=^https?:\/\/shopping\.ele\.me\/(?:(?:im|ns)0be1f1a5|tbpure\/island), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/TaobaoFlashPure/Hey-sayiwanna_TaobaoFlashIsland.v2.js, script-update-interval=86400, timeout=5
 # Fliggy
 飞猪去广告 = type=http-response, pattern=^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.(?:fliggy\.crm\.screen\.availablesplashstrategies|trip\.badge\.query|trip\.search\.hotword\.rax|fliggy\.traveldetail\.ultron\.detail\.thirdscreen\.get|fliggy\.ssif\.pattern\.home|fliggy\.guide\.pattern\.route)/[0-9.]+, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/Fliggy/xingjiu29_Fliggy.js, requires-body=true, timeout=30
 # mstand
 mstand = type=http-response, pattern=^https?:\/\/wechat-api-dj\.mstand\.cn\/scrm\/mini\/app\/index\/info, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/zirawell/mstand/zirawell_wechatApplet.js, requires-body=true, max-size=0
 # manner-Wechat
 manner = type=http-response, pattern=^https?:\/\/triangle\.wearemanner\.com\/mp-api\/v\d\/ads, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/zirawell/manner-Wechat/zirawell_manner.js, requires-body=true, max-size=0
-# MT
-MT = type=http-response, pattern=^https?:\/\/apimobile\.meituan\.com\/aggroup\/indexTab, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js, requires-body=true, max-size=-1, timeout=60
-MT = type=http-response, pattern=^https?:\/\/feedguess\.meituan\.com\/lycoris\/scene\/(gwc_feed1_2265|personalcenter_2154)(\?|$), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js, requires-body=true, max-size=-1, timeout=60
-MT = type=http-response, pattern=^https?:\/\/mt-personalcenter\.meituan\.com\/usercenter\/display, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js, requires-body=true, max-size=-1, timeout=60
-MT = type=http-response, pattern=^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/defaultword, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js, requires-body=true, max-size=-1, timeout=60
-MT = type=http-response, pattern=^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/hotword\/city\/divide\/hotrecommend\/, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js, requires-body=true, max-size=-1, timeout=60
-MT = type=http-response, pattern=^https?:\/\/assistify\.meituan\.com\/assistant\/getAppClientHornConfig, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js, requires-body=true, max-size=-1, timeout=60
-MT = type=http-response, pattern=^https?:\/\/mop\.meituan\.com\/mop\/entry\/shoppingCartEntry, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js, requires-body=true, max-size=-1, timeout=60
-MT = type=http-response, pattern=^https?:\/\/mop\.meituan\.com\/api\/entryModule\/startupPicture, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/ZenmoFeiShi/MT/ZenmoFeiShi_MT.js, requires-body=true, max-size=-1, timeout=60
 # LuckinCoffee
 瑞幸咖啡登录态同步 = type=http-request, pattern=^https?:\/\/capi\.lkcoffee\.com\/resource\/m\/(?:sys\/(?:(?:homePage|menu)\/contactor\/modules|(?:homePage\/)?common\/modules)|user\/alipay\/), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/LuckinCoffee/xingjiu29_LuckinCoffee.js, requires-body=true, max-size=-1, timeout=5
 瑞幸咖啡净化 = type=http-response, pattern=^https?:\/\/(?:e?capi|capisk)\.lkcoffee\.com\/resource\/(m\/(gatekeeper\/batchmodulecontrol|sys\/(config\/value|app\/(adposNew|carousel)|(homePage|menu)\/contactor\/modules|(homePage\/)?common\/modules|visual\/effect\/modules|base\/myLittleLuck)|aigc\/showAIButton|eorder\/product\/popHomepageFeedList|activity\/newDormantUser|promotion\/giftCard\/topPage|growUp\/calendarList)|core\/(v3\/product\/menuAdditional|v2\/menu\/recommenderScene)|user\/task\/taskMenuPushBar|seckill\/ar\/campaignBaseInfo)(\?|$), script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/xingjiu29/LuckinCoffee/xingjiu29_LuckinCoffee.js, requires-body=true, max-size=-1, timeout=10, argument="homePromoCards={{{homePromoCards}}}&homeRecommend={{{luckincoffee_homeRecommend}}}&homeMallFeed={{{homeMallFeed}}}&aiLuckyFloat={{{aiLuckyFloat}}}&mineLittleLuck={{{mineLittleLuck}}}&mineGiftCard={{{mineGiftCard}}}&mineCalendar={{{mineCalendar}}}"
