@@ -130,6 +130,9 @@ function runAdblockResponse(url) {
 		hideSearchRelated: true,
 		cdnOptimize: true,
 		pcdnHost: 0,
+		airborne: true,
+		airborneDanmaku: true,
+		airborneProgress: true,
 	};
 
 	function applyGrpcSettings(settings, values) {
@@ -488,6 +491,65 @@ function runAdblockResponse(url) {
 		return edited;
 	}
 
+
+	function airbornePoints(settings, official) {
+		if (!settings.airborne || !settings.airborneProgress) return null;
+		const stored = $persistentStore.read("BiliBiliEx.Airborne");
+		if (!stored) return null;
+		let data;
+		try {
+			data = JSON.parse(stored);
+		} catch {
+			return null;
+		}
+		if (!data || !Array.isArray(data.segments) || !data.segments.length || !(data.duration > 0)) return null;
+		if (Date.now() - (data.time || 0) > 1800000) return null;
+		const duration = data.duration;
+		const marks = data.segments
+			.map(([from, to, label]) => ({ from: Math.max(0, from), to: Math.min(duration, to), label }))
+			.filter(mark => mark.to > mark.from)
+			.sort((a, b) => a.from - b.from);
+		if (!marks.length) return null;
+		const bounds = new Set([0, duration]);
+		for (const mark of marks) {
+			bounds.add(mark.from);
+			bounds.add(mark.to);
+		}
+		for (const point of official) {
+			if (point.from > 0 && point.from < duration) bounds.add(point.from);
+			if (point.to > 0 && point.to < duration) bounds.add(point.to);
+		}
+		const sorted = [...bounds].sort((a, b) => a - b);
+		const pieces = [];
+		for (let i = 0; i + 1 < sorted.length; i++) {
+			const from = sorted[i];
+			const to = sorted[i + 1];
+			const mark = marks.find(item => item.from <= from && item.to >= to);
+			const officialPoint = official.find(item => item.from <= from && item.to >= to);
+			const label = mark ? mark.label : officialPoint ? officialPoint.label : "正片";
+			const last = pieces[pieces.length - 1];
+			if (last && last.label === label && last.to === from) last.to = to;
+			else pieces.push({ from, to, label });
+		}
+		return pieces.map(piece => [
+			{ no: 1, wt: 0, value: 2n },
+			{ no: 2, wt: 0, value: BigInt(piece.from) },
+			{ no: 3, wt: 0, value: BigInt(piece.to) },
+			{ no: 4, wt: 2, value: textEncoder.encode(piece.label) },
+			{ no: 5, wt: 2, value: new Uint8Array() },
+		]);
+	}
+
+	function readOfficialPoints(pointFields) {
+		return pointFields
+			.filter(field => field.wt === 2)
+			.map(field => {
+				const sub = parseFields(field.value);
+				return { from: getVarint(sub, 2) || 0, to: getVarint(sub, 3) || 0, label: getString(sub, 4) || "正片" };
+			})
+			.filter(point => point.to > point.from);
+	}
+
 	function processGrpc(rawBody, settings, service, method) {
 		const host = PCDN_HOSTS[settings.pcdnHost] || PCDN_HOSTS[0];
 		let fields;
@@ -596,6 +658,14 @@ function runAdblockResponse(url) {
 				if (method === "ViewProgress") {
 					fields = parseFields(rawBody);
 					fields = removeFields(fields, 1);
+					const points = airbornePoints(settings, readOfficialPoints(fields.filter(field => field.no === 4)));
+					if (points) {
+						fields = removeFields(fields, 4);
+						for (const point of points) fields.push({ no: 4, wt: 2, value: serializeFields(point) });
+						fields = removeFields(fields, 6);
+						fields.push({ no: 6, wt: 0, value: 1n });
+						changeCount++;
+					}
 					return fields;
 				}
 				if (method === "TFInfo") {
@@ -656,12 +726,73 @@ function runAdblockResponse(url) {
 				}
 				if (method === "ViewProgress") {
 					fields = parseFields(rawBody);
-					fields = editMessage(fields, 1, progress => removeFields(progress, 1));
+					const guideField = fields.find(field => field.no === 1 && field.wt === 2);
+					const guide = guideField ? parseFields(guideField.value) : [];
+					const viewPointField = guide.find(field => field.no === 2 && field.wt === 2);
+					const official = viewPointField ? readOfficialPoints(parseFields(viewPointField.value).filter(field => field.no === 1)) : [];
+					const points = airbornePoints(settings, official);
+					if (points) {
+						const viewPoint = [
+							...points.map(point => ({ no: 1, wt: 2, value: serializeFields(point) })),
+							{ no: 3, wt: 0, value: 1n },
+						];
+						const nextGuide = [...removeFields(removeFields(guide, 1), 2), { no: 2, wt: 2, value: serializeFields(viewPoint) }];
+						fields = [...removeFields(fields, 1), { no: 1, wt: 2, value: serializeFields(nextGuide) }];
+						changeCount++;
+					} else {
+						fields = editMessage(fields, 1, progress => removeFields(progress, 1));
+					}
 					return fields;
 				}
 				break;
 
 			case "bilibili.community.service.dm.v1.DM":
+				if (method === "DmSegMobile") {
+					fields = parseFields(rawBody);
+					if (settings.airborne && settings.airborneDanmaku) {
+						const dmKey = "BiliBiliEx.AirborneDm." + $request.id;
+						const dmStored = $persistentStore.read(dmKey);
+						$persistentStore.write(null, dmKey);
+						const stored = $persistentStore.read("BiliBiliEx.Airborne");
+						if (dmStored && stored) {
+							try {
+								const dm = JSON.parse(dmStored);
+								const data = JSON.parse(stored);
+								if (data.cid === dm.oid && Array.isArray(data.segments)) {
+									const segFrom = dm.segmentIndex > 0 ? (dm.segmentIndex - 1) * 360 : 0;
+									const segTo = dm.segmentIndex > 0 ? dm.segmentIndex * 360 : Infinity;
+									data.segments.forEach(([from, to], index) => {
+										const progress = from * 1000;
+										if (progress < segFrom * 1000 || progress >= segTo * 1000) return;
+										const id = String(index + 1);
+										const elem = [
+											{ no: 1, wt: 0, value: BigInt(id) },
+											{ no: 2, wt: 0, value: BigInt(progress) },
+											{ no: 3, wt: 0, value: 5n },
+											{ no: 4, wt: 0, value: 50n },
+											{ no: 5, wt: 0, value: 16777215n },
+											{ no: 6, wt: 2, value: textEncoder.encode("1948dd5d") },
+											{ no: 7, wt: 2, value: textEncoder.encode("空指部已就位") },
+											{ no: 8, wt: 0, value: 1735660800n },
+											{ no: 9, wt: 0, value: 11n },
+											{ no: 10, wt: 2, value: textEncoder.encode("airborne:" + to * 1000) },
+											{ no: 12, wt: 2, value: textEncoder.encode(id) },
+											{ no: 13, wt: 0, value: 1310724n },
+											{ no: 22, wt: 2, value: new Uint8Array() },
+											{ no: 23, wt: 2, value: new Uint8Array() },
+											{ no: 25, wt: 0, value: 1n },
+											{ no: 26, wt: 0, value: 212364987n },
+											{ no: 27, wt: 0, value: 1n },
+										];
+										fields.push({ no: 1, wt: 2, value: serializeFields(elem) });
+										changeCount++;
+									});
+								}
+							} catch {}
+						}
+					}
+					return fields;
+				}
 				if (method === "DmView") {
 					fields = parseFields(rawBody);
 					if (settings.dmCommand) fields = editRepeated(fields, 22, command => removeFields(command, 1));

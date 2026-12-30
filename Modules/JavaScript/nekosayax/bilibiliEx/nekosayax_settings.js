@@ -32,6 +32,9 @@ const GROUPS = [
 		items: [
 			["hideViewEndPage", "隐藏播放结束页广告", 1],
 			["dmCommand", "隐藏交互式弹幕", 1],
+			["airborne", "空降助手", 1],
+			["airborneDanmaku", "空降弹幕", 1],
+			["airborneProgress", "进度条标记", 1],
 		],
 	},
 	{
@@ -66,6 +69,7 @@ function defaults() {
 	values.mineServices = [];
 	values.moreServices = null;
 	values.pcdnHost = 0;
+	values.airborneServer = "bsb.prts.cc";
 	values.bottomTabs = [...BOTTOM_DEFAULT];
 	values.homeTabs = [...HOME_TAB_DEFAULT];
 	values.topMore = ["bilibili://main/top_category", "bilibili://search"];
@@ -86,6 +90,7 @@ function applyValues(values, source) {
 	for (const key of ["mineServices", "moreServices", "homeTabs", "topMore"]) {
 		if (Array.isArray(source[key])) values[key] = source[key].filter(value => typeof value === "string");
 	}
+	if (typeof source.airborneServer === "string" && source.airborneServer.trim()) values.airborneServer = source.airborneServer.trim();
 	if (Number.isInteger(source.pcdnHost) && source.pcdnHost >= 0 && source.pcdnHost < PCDN_OPTIONS.length) values.pcdnHost = source.pcdnHost;
 }
 
@@ -139,6 +144,7 @@ function renderPage(values) {
 	const optionsHtml = PCDN_OPTIONS.map(
 		(label, index) => `            <option value="${index}"${values.pcdnHost === index ? " selected" : ""}>${index} ${escapeHtml(label)}</option>`,
 	).join("\n");
+	const airborneRow = `        <div class="row"><span>空降助手服务器</span><input class="text-input" id="airborneServer" aria-label="空降助手服务器" value="${escapeHtml(values.airborneServer)}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`;
 	const pcdnRow = `        <div class="row"><span>CDN 主机名</span><select class="select" id="pcdnHost" aria-label="CDN 主机名">\n${optionsHtml}\n        </select></div>`;
 	const bottomHtml = bottomCatalogItems().map(
 		item => `        <label class="check"><input type="checkbox" data-bottom="${escapeHtml(item.id)}"${values.bottomTabs.includes(item.id) ? " checked" : ""}${item.id === "我的Bottom" ? " disabled" : ""}><span>${escapeHtml(item.title)}</span></label>`,
@@ -150,7 +156,7 @@ function renderPage(values) {
 				([key, name]) => `        <div class="row"><span>${escapeHtml(name)}</span><label class="sw"><input type="checkbox" role="switch" data-key="${key}"${values[key] ? " checked" : ""}><span class="track" aria-hidden="true"></span></label></div>`,
 			)
 			.join("\n");
-		const extra = group.title === "CDN" ? `\n${pcdnRow}` : group.title === "我的" ? `\n${mineSection}\n${moreSection}` : group.title === "首页" ? `\n${homeTabSection}` : "";
+		const extra = group.title === "CDN" ? `\n${pcdnRow}` : group.title === "播放" ? `\n${airborneRow}` : group.title === "我的" ? `\n${mineSection}\n${moreSection}` : group.title === "首页" ? `\n${homeTabSection}` : "";
 		return `    <section>\n      <h2>${escapeHtml(group.title)}</h2>\n      <div class="card">\n${rows}${extra}\n      </div>\n    </section>`;
 	};
 	const catalog = readCatalog();
@@ -289,6 +295,23 @@ function renderPage(values) {
       background: var(--bg);
       color: var(--text);
     }
+    .text-input {
+      flex: none;
+      width: 55%;
+      min-height: 36px;
+      padding: 4px 8px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      text-align: right;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .text-input:focus { outline: none; }
     .bar {
       position: fixed;
       bottom: 0;
@@ -366,6 +389,7 @@ ${groupsHtml}
       var moreServices=[];document.querySelectorAll("input[data-more-service]").forEach(function(cb){if(cb.checked)moreServices.push(cb.getAttribute("data-more-service"))});
       parts.push("moreServices="+encodeURIComponent(JSON.stringify(moreServices)));
       parts.push("pcdnHost="+encodeURIComponent(document.getElementById("pcdnHost").value));
+      parts.push("airborneServer="+encodeURIComponent(document.getElementById("airborneServer").value));
       fetch("/bilibiliEx/save?"+parts.join("&")+"&_t="+Date.now(),{method:"POST"}).then(function(r){return r.json()}).then(function(j){toast(j&&j.ok?"已保存":"保存失败")}).catch(function(){toast("保存失败")});
     };
     var armed=0;
@@ -396,6 +420,7 @@ function main() {
 		const incoming = {};
 		for (const [key, value] of url.searchParams) {
 			if (["mineServices", "moreServices", "homeTabs", "topMore", "bottomTabs"].includes(key)) incoming[key] = JSON.parse(value);
+			else if (key === "airborneServer") incoming[key] = value;
 			else incoming[key] = Number(value);
 		}
 		applyValues(values, incoming);
