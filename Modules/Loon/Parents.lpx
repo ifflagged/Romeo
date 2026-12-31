@@ -5,6 +5,9 @@
 # https://github.com/ifflagged/Romeo/raw/main/Modules/Loon/Parents.lpx
 
 [Argument]
+# umetrip-hide
+# 关闭后重新打开航旅纵横可恢复这一组，其他精简规则继续生效。
+ume_hide_feature = switch,true,tag=隐藏特色功能
 # taobao
 hide_home_category_tabs=switch, true, false, tag=隐藏「首页」顶栏频道, desc=开启后首页顶栏仅保留「关注 / 推荐」频道
 hide_home_icon_bar=switch, true, false, tag=隐藏「首页」金刚图标, desc=开启后移除首页「新人特惠 / 淘宝秒杀 / 领淘金币 / 阿里拍卖」金刚图标栏
@@ -1028,7 +1031,7 @@ request if ${url} ~= /^https:\/\/spamblocker-api\.zeekstudio\.com\/checkVersion/
 ^https?:\/\/m5-zb\.amap\.com\/ws\/boss\/transportation\/diversion\/resource\/(?:driving|bus_only_refresh) reject-dict
 ^https?:\/\/ai\.amap\.com\/v1\/ai_rec\/nav_start reject-dict
 # umetrip-hide
-request if ${url} ~= /^https?:\/\/(discardrp|startup)\.umetrip\.com\/gateway\/api\/umetrip\/native/ then reject
+request if ${url} ~= /^https?:\/\/(discardrp|startup)\.umetrip\.com\/gateway\/api\/umetrip\/native/ then reject(204)
 request if ${url} ~= /^https?:\/\/oss\.umetrip\.com\/fs\/advert\/polite/ then reject_dict(200)
 # JDPure
 ^https?:\/\/(?:api\.m\.jd\.com|beta-api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/ header-del j-e-c J-E-C j-e-h J-E-H available-dictionary Available-Dictionary
@@ -1190,7 +1193,7 @@ http-response ^https?:\/\/ai\.amap\.com\/v1\/ai_rec\/home_qs(?:\?|$) script-path
 http-response ^https?:\/\/m5(?:-zb)?\.amap\.com\/ws\/(?:promotion-web\/resource(?:\/home)?|boss\/car\/order\/content_info|shield\/dsp\/profile\/index\/nodefaasv3|faas\/amap-navigation\/main-page-(?:aiqs|assets))(?:\?|$) script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/AmapPure/Hey-sayiwanna_AmapPure.v8.js, requires-body=true, timeout=10, tag=高德打车页我的页首页图层净化
 # umetrip-hide
 request if ${url} ~= /^https?:\/\/umeflightstatus\.umetrip\.com(?::443)?\/gateway\/api\/umetrip\/native\/?(?:\?|$)/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Xiang-0925/umetrip-hide/Xiang-0925_umetrip-req-rank-v2.js") with tag="Umetrip-req-rank-v2", timeout=10
-response if ${url} ~= /^https?:\/\/(bkclient|umerp|home|umehome|appmsg|airticket|hotel|train|car)\.umetrip\.com(\.cn)?(?::443)?\/gateway\/api\/umetrip\/native(?:\?.*)?$/i && ${response.status} == 200 then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Xiang-0925/umetrip-hide/Xiang-0925_umetrip-trim.js") with tag="Umetrip-home-my-trim", timeout=30, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/(bkclient|umerp|home|umehome|appmsg|airticket|hotel|train|car)\.umetrip\.com(\.cn)?(?::443)?\/gateway\/api\/umetrip\/native(?:\?.*)?$/i && ${response.status} == 200 then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Xiang-0925/umetrip-hide/Xiang-0925_umetrip-trim.js", {${ume_hide_feature}}) with tag="Umetrip-home-my-1304", timeout=30, requires_body=true, binary_body_mode=true
 # jd_price2
 request if ${url} ~= /^https?:\/\/apapia-sqk-weblogic\.manmanbuy\.com\/baoliao\/center\/menu$/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/githubdulong/jd_price2/wf021325_jd_price.js") with tag="MMMCK_SCRIPT", timeout=60, requires_body=true
 response if ${url} ~= /^https?:\/\/in\.m\.jd\.com\/product\/graphext\/\d+\.html/i then script("https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/githubdulong/jd_price2/wf021325_jd_price.js") with tag="京东比价", timeout=60, requires_body=true

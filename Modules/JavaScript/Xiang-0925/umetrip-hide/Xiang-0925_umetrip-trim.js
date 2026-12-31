@@ -6,7 +6,7 @@ function rpidFromUrl(url) {
   return matched ? decodeURIComponent(matched[1]) : "";
 }
 const rpid =
-  String(headers.rpid || headers.Rpid || "").trim() || rpidFromUrl(req.url);
+  String(headers.rpid || headers.Rpid || headers.RPID || "").trim() || rpidFromUrl(req.url);
 const EMPTY_PAYLOAD_RESPONSE = ["1000019", "1420002", "1370286", "1430064", "2250309", "2240145"]; // 2250309=城市周边游 2240145=出境游享特惠/酒店券（抓包949）
 const HOME_KEEP_GROUPS = [
   10277, 10691, 111358, 111411, 111352, 111406, 111407, 111365, 111448
@@ -336,6 +336,64 @@ if (!isUmetripNative && EMPTY_PAYLOAD_RESPONSE.indexOf(rpid) < 0) {
       }
       return false;
     }
+    // 1304: preserve the existing filter result if the switch is off or the menu format changes.
+    // 1000002 is the home menu. 1000008 is the full "更多出行服务" sheet.
+    function featureCard(bytes) {
+      const fields = parseFields(bytes);
+      const id = (n, value) => fields.some(f => f.fieldNo === n && f.wireType === 0 && f.value === value);
+      if (!id(2, 10633) || !id(6, 111352)) return false;
+      const config = fields.find(f => f.fieldNo === 7 && f.wireType === 2);
+      if (!config) return false;
+      const meta = JSON.parse(decoder.decode(payloadOf(bytes, config)));
+      return meta && meta.title === "特色功能" && Array.isArray(meta.children);
+    }
+    function trimMenu(bytes, path, level, stats) {
+      const fields = parseFields(bytes);
+      const leaf = level === path.length - 1;
+      if (leaf && !fields.some(f => f.fieldNo === 2 && f.wireType === 0 && f.value === 111352)) return bytes;
+      const parts = [];
+      let changed = false;
+      for (const f of fields) {
+        if (f.fieldNo === path[level] && f.wireType === 2) {
+          const item = payloadOf(bytes, f);
+          if (leaf) {
+            if (featureCard(item)) {
+              stats.removed++;
+              changed = true;
+              continue;
+            }
+          } else {
+            const next = trimMenu(item, path, level + 1, stats);
+            if (next !== item) {
+              parts.push(wrapLengthField(f.fieldNo, next));
+              changed = true;
+              continue;
+            }
+          }
+        }
+        parts.push(bytes.subarray(f.start, f.end));
+      }
+      return changed ? concat(parts) : bytes;
+    }
+    function finishMenu(original) {
+      let out = original;
+      const enabled = typeof $argument === "object" && $argument !== null &&
+        ($argument.ume_hide_feature === true || $argument.ume_hide_feature === "true");
+      if (enabled && (rpid === "1000002" || rpid === "1000008") &&
+          /^https:\/\/(?:umehome\.umetrip\.com|bkclient\.umetrip\.com\.cn|umerp\.umetrip\.com)(?::443)?\/gateway\/api\/umetrip\/native(?:\?.*)?$/i.test(String(req.url || ""))) {
+        try {
+          const from = original.body || body;
+          const path = [7, 1, rpid === "1000002" ? 2 : 1, 5, 8];
+          const stats = { removed: 0 };
+          const result = trimMenu(from, path, 0, stats);
+          if (stats.removed > 0) out = {body: result};
+          log("1304 rpid=" + rpid + " featureRemoved=" + stats.removed);
+        } catch (_) {
+          log("1304 menu unrecognized, kept original filter output");
+        }
+      }
+      $done(out);
+    }
     if (EMPTY_PAYLOAD_RESPONSE.indexOf(rpid) >= 0) {
       try {
         const stripped = emptyPayload(body);
@@ -346,7 +404,7 @@ if (!isUmetripNative && EMPTY_PAYLOAD_RESPONSE.indexOf(rpid) < 0) {
         $done({});
       }
     } else if (!isRelevant(body)) {
-      $done({});
+      finishMenu({});
     } else {
       try {
         const stats = { total: 0, removed: 0, gids: [], signature: 0, isHome: false };
@@ -393,13 +451,13 @@ if (!isUmetripNative && EMPTY_PAYLOAD_RESPONSE.indexOf(rpid) < 0) {
           );
         }
         if (changed) {
-          $done({ body: concat(kept) });
+          finishMenu({ body: concat(kept) });
         } else {
-          $done({});
+          finishMenu({});
         }
       } catch (error) {
         log("parse failed; passthrough: " + error);
-        $done({});
+        finishMenu({});
       }
     }
   }
