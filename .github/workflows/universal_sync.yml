@@ -57,11 +57,12 @@ on:
         required: false
         default: false
       tg_diff_mode:
-        description: '🔔 TG 通知模式（默认归组精简+内容变更摘要）'
+        description: '🔔 TG 通知模式（默认归组精简+变更子插件）'
         type: choice
         required: false
-        default: 'summary_with_diff'
+        default: 'summary_with_subplugins'
         options:
+          - summary_with_subplugins
           - summary_with_diff
           - summary
           - verbose
@@ -355,7 +356,7 @@ jobs:
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
-          TG_DIFF_MODE: ${{ github.event.inputs.tg_diff_mode || 'summary_with_diff' }}
+          TG_DIFF_MODE: ${{ github.event.inputs.tg_diff_mode || 'summary_with_subplugins' }}
         run: |
           git config --global user.name "${REPO_OWNER:-GitHub-Actions}"
           git config --global user.email "${REPO_OWNER:-actions}@users.noreply.github.com"
@@ -383,9 +384,14 @@ jobs:
               summary)
                 python3 "${HELPERS_DIR}/format_tg_diff.py" /tmp/raw_diff.txt > /tmp/tg_changed_summary.txt
                 ;;
-              *)
+              summary_with_diff)
                 git diff --staged -U0 -- "Modules/Surge/*" "Modules/Loon/*" "Modules/Shadowrocket/*" > /tmp/raw_patch.txt || true
-                python3 "${HELPERS_DIR}/format_tg_diff.py" /tmp/raw_diff.txt --patch /tmp/raw_patch.txt > /tmp/tg_changed_summary.txt
+                python3 "${HELPERS_DIR}/format_tg_diff.py" /tmp/raw_diff.txt --patch /tmp/raw_patch.txt --patch-mode lines > /tmp/tg_changed_summary.txt
+                ;;
+              *)
+                # 默认 summary_with_subplugins：按子插件归类变更
+                git diff --staged -U0 -- "Modules/Surge/*" "Modules/Loon/*" "Modules/Shadowrocket/*" > /tmp/raw_patch.txt || true
+                python3 "${HELPERS_DIR}/format_tg_diff.py" /tmp/raw_diff.txt --patch /tmp/raw_patch.txt --patch-mode subplugins > /tmp/tg_changed_summary.txt
                 ;;
             esac
 
