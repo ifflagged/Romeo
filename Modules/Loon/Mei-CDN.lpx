@@ -41,6 +41,11 @@ getCK = switch,true,type=boolean,tag=获取 CK,desc=打开中国移动 App 时�
 隐藏我的页开通会员 = switch,true,tag=隐藏我的页开通会员
 CDN优化 = switch,true,tag=CDN优化
 CDN主机名 = select,"0 阿里云 mirrorali","1 阿里云 mirroralib","2 阿里云 mirroralio1","3 阿里云 mirroraliov（海外）","4 腾讯云 mirrorcos","5 腾讯云 mirrorcosb","6 腾讯云 mirrorcoso1","7 腾讯云 mirrorcosov（海外）",type=string,tag=CDN主机名
+# didi-chuxing
+# 隐藏旅行、车主服务、便民生活、优惠权益、公益。
+# 在「日常出行」隐藏城际拼车、包车/接送机、企业用车、导航。
+# 各分组另隐藏滴滴宠物、长辈版、滴滴搬家。保留送货和快送跑腿。
+didi_hide_groups_1278 = switch,true,tag=隐藏 5 个分组和 7 个服务入口
 # Dianping
 home_hide_feed = switch, false, tag = 首页-隐藏信息流瀑布, desc = 默认保留首页瀑布流（自动过滤广告卡）；开启后彻底隐藏整个首页瀑布流
 hide_tab_city = switch, false, tag = 首页-顶栏-城市频道, desc = 默认保留当前城市频道（全部隐藏时自动兜底保留城市频道）
@@ -203,7 +208,7 @@ IP-CIDR6,2402:4e00:1200:ed00:0:9089:6dac:96b6/128,REJECT,no-resolve
 DOMAIN,weather-analytics-events.apple.com,REJECT-DROP
 DOMAIN-SUFFIX,tthr.apple.com,REJECT-DROP
 DOMAIN,tether.edge.apple,REJECT-DROP
-AND,((OR,((IP-ASN,714,no-resolve),(IP-ASN,6185,no-resolve))),(PROTOCOL,QUIC)),REJECT-DROP
+AND,((OR,((IP-ASN,714,no-resolve),(IP-ASN,6185,no-resolve))),(PROTOCOL,QUIC),(NOT,((DOMAIN,mask-api.icloud.com)))),REJECT-DROP
 # BlockAdvertisers
 DOMAIN-KEYWORD, adstrategy, REJECT
 AND, ((DOMAIN-KEYWORD, tnc), (OR, ((DOMAIN-SUFFIX, capcutapi.com), (DOMAIN-SUFFIX, zijieapi.com), (DOMAIN-SUFFIX, isnssdk.com), (DOMAIN-SUFFIX, toutiaoapi.com), (DOMAIN-SUFFIX, bytedance.com), (DOMAIN-SUFFIX, snssdk.com), (DOMAIN-SUFFIX, sgsnssdk.com)))), DIRECT
@@ -1378,7 +1383,9 @@ iosapps.itunes.apple.com = iosapps.itunes.apple.com.download.ks-cdn.com
 ^http:\/\/103\.41\.167\.237\/v2\/resolv - reject
 # iRingo.WeatherKit.Rewrite
 ^https?:\/\/weatherkit\.apple\.com\/api\/v1\/availability\/ https://weatherkit.pages.dev/api/v1/availability/ header
+^https?:\/\/weatherkit\.apple\.com\/api\/v1\/airQualityScale\/ https://weatherkit.pages.dev/api/v1/airQualityScale/ header
 ^https?:\/\/weatherkit\.apple\.com\/api\/v2\/weather\/ https://weatherkit.pages.dev/api/v2/weather/ header
+^https?:\/\/weatherkit\.apple\.com\/api\/v3\/weather\/ https://weatherkit.pages.dev/api/v3/weather/ header
 ^https?:\/\/weatherkit\.apple\.com\/api\/v1\/weatherAlerts\?([^#]*&ids=[^&#]*-[0-9]{9}(?:&[^#]*)?)$ https://weatherkit.pages.dev/api/v1/weatherAlerts?$1 header
 ^https?:\/\/weatherkit\.apple\.com\/api\/v1\/weatherAlerts\?([^#]*&ids=-?[0-9]+(?:\.[0-9]+)?,-?[0-9]+(?:\.[0-9]+)?(?:&[^#]*)?)$ https://weatherkit.pages.dev/api/v1/weatherAlerts?$1 header
 # BlockAdvertisers
@@ -1523,6 +1530,7 @@ response if ${url} ~= /^https?:\/\/api\.live\.bilibili\.com\/xlive\/app-interfac
 # BYDDynasty
 request if ${url} ~= /^https:\/\/cache\.bydauto\.com\.cn\/dilink_user_upload\/20/i then reject(200)
 # didi-chuxing
+response if ${didi_hide_groups_1278} == true && ${url} ~= /^https:\/\/conf(?:-hk)?\.diditaxi\.com\.cn(?::443)?\/homepage\/v1\/nav\/more\/?(?:\?|$)/i && ${response.status} == 200 && (${url} ~= /^https:\/\/conf\.diditaxi\.com\.cn(?::443)?\//i || ${request.header['secdd-challenge']} ~= /(?:^|,)com\.xiaojukeji\.didi(?:\||$)/i || ${url} ~= /[?&]app_id=com\.xiaojukeji\.didi(?:&|$)/i) then response.json.jq(`def keep_group: if type=="object" then .category_name as $n | (["旅行","车主服务","便民生活","优惠权益","公益"]|index($n))==null else true end; def hidden_label: if type=="string" then gsub("[[:space:]　]+";"") as $s | (["滴滴宠物","长辈版","滴滴长辈版","滴滴搬家"]|index($s))!=null else false end; def keep_nav($daily): if type=="object" then .nav_id as $id | ((($daily and (["yuancheng","chartered_car","dache_company","driving"]|index($id))!=null) or (.name|hidden_label) or (.link_title|hidden_label))|not) else true end; if (try (.data.category_list|type) catch "")=="array" then .data.category_list |= map(select(keep_group) | if type=="object" and (.nav_list|type)=="array" then (.category_name=="日常出行") as $daily | (.nav_list|length) as $before | .nav_list |= map(select(keep_nav($daily))) | select($before==0 or (.nav_list|length)>0) else . end) else . end`)
 response if ${url} ~= /^https:\/\/conf\.diditaxi\.com\.cn(?::443)?\/homepage\/v\d+\/(?:core|other\/fast|other\/slow)\/?(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`if type == "object" and (.data | type) == "object" then (try (["widget_card", "super_banner_card", "new_loss_banner_card", "marketing_card", "exclusive_benefit_card"] as $drop | (if (.data.order_cards_list|type)=="array" then .data.order_cards_list |= map(select(. as $k | ($drop|index($k)) == null)) else . end) | (if (.data.order_cards|type)=="object" then .data.order_cards |= with_entries(select(.key as $k | ($drop|index($k)) == null)) else . end)) catch empty) // . else . end`)
 response if ${url} ~= /^https:\/\/conf-hk\.diditaxi\.com\.cn(?::443)?\/homepage\/v\d+\/(?:core|other\/fast|other\/slow)\/?(?:\?|$)/i && ${response.status} == 200 && (${request.header['secdd-challenge']} ~= /(?:^|,)com\.xiaojukeji\.didi(?:\||$)/i || ${url} ~= /[?&]app_id=com\.xiaojukeji\.didi(?:&|$)/i) then response.json.jq(`if type == "object" and (.data | type) == "object" then (try (["widget_card", "super_banner_card", "new_loss_banner_card", "marketing_card", "exclusive_benefit_card"] as $drop | (if (.data.order_cards_list|type)=="array" then .data.order_cards_list |= map(select(. as $k | ($drop|index($k)) == null)) else . end) | (if (.data.order_cards|type)=="object" then .data.order_cards |= with_entries(select(.key as $k | ($drop|index($k)) == null)) else . end)) catch empty) // . else . end`)
 response if ${url} ~= /^https:\/\/conf\.diditaxi\.com\.cn(?::443)?\/homepage\/v\d+\/core\/?(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`if type == "object" and (.data | type) == "object" then (try (if (.data.order_cards.nav_list_card.data? | type) == "array" then .data.order_cards.nav_list_card.data |= map(select(.nav_id == "dache_anycar" or .nav_id == "driverservice" or .nav_id == "bike" or .nav_id == "carmate" or .nav_id == "nav_more_v3")) else . end | if (.data.disorder_cards.top_nav_list.data.top_nav_info? | type) == "array" then .data.disorder_cards.top_nav_list.data.top_nav_info |= map(select(.name != "旅行" and .name != "车主")) else . end | (if (.data.common_params.nav_id_list? | type)=="string" and (.data.order_cards.nav_list_card.data?|type)=="array" then .data.common_params.nav_id_list = ([.data.order_cards.nav_list_card.data[].nav_id] | join(",")) else . end)) catch empty) // . else . end`)
