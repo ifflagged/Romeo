@@ -502,13 +502,21 @@ DOMAIN-SUFFIX,jingxi.com,DIRECT
 # JD-Live
 DOMAIN,zt-pull-ai.jdcloud.com,REJECT
 DOMAIN,jdpull-las.jd.com,REJECT
-# PDDPure
+# pinduoduo
+DOMAIN,titan.pinduoduo.com,DIRECT
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(IP-CIDR,119.28.183.248/32)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(IP-CIDR,129.226.98.78/32)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,80),(IP-CIDR,170.106.62.26/32)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,80),(IP-CIDR,49.51.78.195/32)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,80),(IP-CIDR,119.28.183.248/32)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,80),(IP-CIDR,129.226.98.78/32)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(IP-CIDR,170.106.62.26/32)),REJECT-NO-DROP
+AND,((PROTOCOL,TCP),(DEST-PORT,443),(IP-CIDR,49.51.78.195/32)),REJECT-NO-DROP
 AND,((DOMAIN,api.pinduoduo.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN,api.yangkeduo.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN-SUFFIX,pinduoduo.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN-SUFFIX,yangkeduo.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN-SUFFIX,pinduoduo.net),(PROTOCOL,QUIC)),REJECT-NO-DROP
-DOMAIN,titan.pinduoduo.com,REJECT-NO-DROP
 DOMAIN,titan-mt.pinduoduo.com,REJECT-NO-DROP
 DOMAIN,titan.yangkeduo.com,REJECT-NO-DROP
 DOMAIN,titan-a.pinduoduo.com,REJECT-NO-DROP
@@ -572,6 +580,11 @@ DOMAIN,ta.yangkeduo.com,REJECT-NO-DROP
 DOMAIN,abtk.pinduoduo.com,REJECT-NO-DROP
 DOMAIN,apm.pinduoduo.com,REJECT-NO-DROP
 DOMAIN,apm-a.pinduoduo.com,REJECT-NO-DROP
+DOMAIN, cd-1.pddpic.com, REJECT
+URL-REGEX,^https?://[^/]*pddpic\.com/live/.*\.flv,REJECT
+URL-REGEX,^https?://[^/]*pddpic\.com/.*\.mp4,REJECT
+URL-REGEX,^https?://[^/]*pddpic\.com/.*\.m3u8,REJECT
+URL-REGEX,^https?://[^/]*pddpic\.com/.*\.ts,REJECT
 DOMAIN-SUFFIX,pinduoduo.com,DIRECT
 DOMAIN-SUFFIX,pinduoduo.net,DIRECT
 DOMAIN-SUFFIX,yangkeduo.com,DIRECT
@@ -1032,14 +1045,18 @@ request if ${url} ~= /^https?:\/\/oss\.umetrip\.com\/fs\/advert\/polite/ then re
 # JD-Live
 response if ${url} ~= /^https:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=asyncWare(?:&|$)/i then response.json.jq("if (.mergePatches | type) == \"array\" then .mergePatches |= map(if (.data.liveInfo.controlByLiveIcon.newfloatMsg.text? == \"直播讲解\" or .data.liveInfo.firstFloatMsg? == \"直播讲解\") then del(.data.liveInfo) else . end) else . end")
 request if ${url} ~= /^https?:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=(?:liveBasicDetailV12010|liveSimpleDetailV1206)(?:&|$)/i then reject(200)
-# PDDPure
+# pinduoduo
+request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v2\/query\/goods_detail_with_tags\?/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/(?:redbull\/live\/|peacevideo\/live\/|live_lego_ssr\/|pdd_live_moore_main_lego_v\d+\/get_config)/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/m\.pinduoduo\.net\/vlayer_svideo_popup\.html/ then reject(404)
 ^http:\/\/(?:[0-9]+\.){3}[0-9]+(?::[0-9]+)?\/(?:v[0-9]+\/)?d[0-9]+(?:\?|$) reject
 ^http:\/\/\[[0-9a-fA-F:]+\](?::[0-9]+)?\/(?:v[0-9]+\/)?d[0-9]+(?:\?|$) reject
 ^http:\/\/(?:114\.110\.9[67]\.[0-9]+|101\.35\.204\.35|101\.35\.212\.35|81\.69\.130\.131|81\.69\.130\.121|121\.5\.84\.85)(?::[0-9]+)?\/ reject
 ^http:\/\/(?:(?:[0-9]+\.){3}[0-9]+|\[[0-9a-fA-F:]+\]|xg\.(?:pinduoduo|yangkeduo)\.com)(?::[0-9]+)?\/ngrtt\/ reject
 ^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/cappuccino\/splash(?:\?|$) reject-dict
 ^https?:\/\/m\.pinduoduo\.net\/(?:vlayer_tab_popup\.html|mhu_lucky_prefetch\.json) reject-dict
-^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/(?:search_hotquery|api\/(?:zaire_biz\/chat\/resource\/get_list_data|caterham\/v\d+\/query\/(?:new_chat_group|personal|my_order_group|order_detail_group|likes)(?:_elder)?|aristotle\/(?:unrated_order_for_unreceived_tab|query_order_list_tabs_element)|engels\/(?:reviews\/require\/append|wait\/receive\/review)|brand-olay\/goods_detail\/bybt_guide|oak\/integration\/render\/banner_popup|goods_detail_lego_pages\/get_config\/banner_popup|buffon\/nasus\/recommend|alexa\/goods\/back_up|phantom\/gbdbpdv\/extra|manufacturer\/cross\/shortcut\/list|tyrion\/arec_list|dunkirk\/liveactivity\/push\/create\/url\/report))(?:\?|$) reject-dict
+^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/(?:search_hotquery|api\/(?:zaire_biz\/chat\/resource\/get_list_data|caterham\/v\d+\/query\/(?:new_chat_group|my_order_group|order_detail_group|likes)(?:_elder)?|aristotle\/(?:unrated_order_for_unreceived_tab|query_order_list_tabs_element)|engels\/(?:reviews\/require\/append|wait\/receive\/review)|brand-olay\/goods_detail\/bybt_guide|oak\/integration\/render\/banner_popup|goods_detail_lego_pages\/get_config\/banner_popup|buffon\/nasus\/recommend|alexa\/goods\/back_up(?!\?(?:[^&#]*&)*back_up_scene=personal_center(?:&|$))|phantom\/gbdbpdv\/extra|manufacturer\/cross\/shortcut\/list|tyrion\/arec_list|dunkirk\/liveactivity\/push\/create\/url\/report))(?:\?|$) reject-dict
+response if ${url} ~= /^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/(?:caterham\/v\d+\/query\/personal(?:_elder)?(?:\?|$)|alexa\/goods\/back_up\?(?:[^&#]*&)*back_up_scene=personal_center(?:&|$))/ then response.body.mock("json", `{"success":true,"has_more":false,"data":{"goods_list":[],"has_more":false,"preload_strategy":{"buffer":0}}}`, 200) | response.header.set("Cache-Control", "no-store") | response.header.set("X-PDD-Patch", "1228")
 # Spotify.Unlock
 request if ${url} ~= /^https:\/\/(spclient\.wg|.*-spclient)\.spotify\.com(:443)?\/pendragon/i then reject(200)
 request if ${url} ~= /^https:\/\/.*-spclient\.spotify\.com(:443)?\/pam-view-service\//i then reject(200)
@@ -1187,10 +1204,11 @@ http-request ^https?:\/\/color\.jddj\.com\/client\.action\?(?:.*&)?functionId=se
 http-response ^https?:\/\/(?:(?:beta-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|focusFieldHome|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|hours_home|hours_feeds_\d+|hours_feeds_page|wmHome|dp\w*|dianping\w*|uniformRecommend\w*|payFinish\w*|getPayFinish\w*|queryMessages\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|queryUpgradeMultiTab|myjdSetBusiness|jdDiscoveryFloorWithList|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf|queryListAsyncInfo)(?:&|$) script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v31.js, requires-body=true, timeout=10, tag=京东核心页面净化
 http-response ^https?:\/\/(?:pro|h5static)\.m\.jd\.com\/mall\/active\/(?:3qiRpDyYgnnYFbuzuTatBgbKdtFr|3ejBfFZtaQMQ4RYpBxHekmm9vyrs|3DNQ5L4CdX3wSLa8ZdzjNM11eapj|2WUEUPEgJ6bMgeW6CatRVTViJ9xU)\/ script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v31.js, requires-body=true, timeout=10, tag=京东活动页净化
 http-response ^https?:\/\/storage\.jd\.com\/mpaas2-public\/[^?#]+\.zip\?hey=1$ script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/JDPure/Hey-sayiwanna_JDPure.v31.js, requires-body=true, binary-body-mode=true, timeout=10, tag=京东资产卡片备用模板
-# PDDPure
-http-request ^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/(?:growth\/nagato\/app\/index\/gather(?:\?|$)|light\/live_tab\/query\/live_red_dot(?:\?|$)|(?:aquarius|flow)\/hungary\/(?:window\/)?global\/) script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/PDDPure/Hey-sayiwanna_PDDPure.v15.js, requires-body=false, timeout=8, tag=拼多多弹窗与红点本地秒空
-http-request ^https?:\/\/(?:m\.pinduoduo\.net|mobile\.yangkeduo\.com)\/pddpure\/ script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/PDDPure/Hey-sayiwanna_PDDPure.v15.js, requires-body=false, timeout=10, tag=拼多多去广告设置
-http-response ^https?:\/\/(?:(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/(?:api\/(?:alexa\/(?:homepage\/hub(?:\/[a-z0-9_]+)?|cells\/hub\/v\d+)|philo\/personal\/hub(?:\/[a-z0-9_]+)?|oak\/integration\/render|aristotle\/order_list_v\d+|express\/post\/waybill\/red_packet\/goods_list|caterham\/v\d+\/query\/order_express_group(?:_elder)?|brand-hermes-special-api\/widget\/getall)|order\/[^?]*|search))(?:\?|$) script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Hey-sayiwanna/PDDPure/Hey-sayiwanna_PDDPure.v15.js, requires-body=true, timeout=10, tag=拼多多核心页面净化
+# pinduoduo
+response if ${url} ~= /^https:\/\/m\.pinduoduo\.net\/mdkd\/package\?from_app_scan/i then script("https://kelee.one/Resource/JavaScript/PinDuoDuo/PinDuoDuo_remove_ads.js") with tag="移除扫码取件页面商品推荐及弹窗", requires_body=true
+http-request ^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/(?:growth\/nagato\/app\/index\/gather(?:\?|$)|light\/live_tab\/query\/live_red_dot(?:\?|$)|(?:aquarius|flow)\/hungary\/(?:window\/)?global\/) script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Xiang-0925/pinduoduo/Hey-sayiwanna_PDDPure.v15.js, requires-body=false, timeout=8, tag=拼多多弹窗与红点本地秒空
+http-request ^https?:\/\/(?:m\.pinduoduo\.net|mobile\.yangkeduo\.com)\/pddpure\/ script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Xiang-0925/pinduoduo/Hey-sayiwanna_PDDPure.v15.js, requires-body=false, timeout=10, tag=拼多多去广告设置
+http-response ^https?:\/\/(?:(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/(?:api\/(?:alexa\/(?:homepage\/hub(?:\/[a-z0-9_]+)?|cells\/hub\/v\d+)|philo\/personal\/hub(?:\/[a-z0-9_]+)?|oak\/integration\/render|aristotle\/order_list_v\d+|express\/post\/waybill\/red_packet\/goods_list|caterham\/v\d+\/query\/order_express_group(?:_elder)?|brand-hermes-special-api\/widget\/getall)|order\/[^?]*|search))(?:\?|$) script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Xiang-0925/pinduoduo/Hey-sayiwanna_PDDPure.v15.js, requires-body=true, timeout=10, tag=拼多多核心页面净化
 # Spotify.Unlock
 response if ${url} ~= /^https:\/\/(?:[A-Za-z0-9-]+-)?spclient(?:\.wg)?\.spotify\.com(?::443)?\/casita\/v1\/home\/default\/?(?:\?[^#]*)?$/i then script("https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/nekosayax/Spotify.Unlock/codeberg_spotify-home.js") with tag="spotify-home", requires_body=true, binary_body_mode=true
 response if ${url} ~= /^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/browsita\/v.\/browse/i then script("https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/nekosayax/Spotify.Unlock/codeberg_spotify-search.js") with tag="spotify-search", requires_body=true, binary_body_mode=true
