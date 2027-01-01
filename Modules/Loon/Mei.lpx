@@ -907,8 +907,6 @@ IP-CIDR,106.55.217.56/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,103.37.152.224/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,119.29.48.215/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,42.193.128.160/32,REJECT-NO-DROP,no-resolve
-IP-CIDR,101.50.8.60/32,REJECT-NO-DROP,no-resolve
-IP-CIDR,103.63.160.60/32,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2405:1480:3000:303b::303b/128,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2405:1480:1000:3::1e/128,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2405:1480:1000:4::15/128,REJECT-NO-DROP,no-resolve
@@ -1626,7 +1624,6 @@ response if ${url} ~= /^https?:\/\/wechat-api-dj\.mstand\.cn\/system\/dms\/dmsAd
 request if ${url} ~= /^https?:\/\/home\.mi\.com\/cgi-op\/api\/v\d\/recommendation/i then reject(200)
 response if ${url} ~= /^https?:\/\/home\.mi\.com\/cgi-op\/api\/v\d\/resource\/realtime\/openingBanner/i then response.body.mock("json", "{}", 200)
 # Meituan
-response if ${url} ~= /^http:\/\/103.37.155.60\/fetch\?.*dm=shark-mt\.meituan\.com/i && ${response.status} == 200 then response.json.jq(`if (.ipv4?|type)=="array" then .ipv4=["101.50.8.60","103.63.160.60"] else . end | if (.ipv6?|type)=="array" then .ipv6=[] else . end`)
 response if ${url} ~= /^https?:\/\/feedguess\.meituan\.com\/lycoris\/scene\/(?:gwc_feed1_2265|personalcenter_2154)(?:\?|$)/i then response.body.mock("json", `{"code":0,"data":[],"bottom":true,"serverInfo":{},"ext":{"forbidByExp":true}}`, 200)
 response if ${url} ~= /^https?:\/\/feedguess\.meituan\.com\/group\/v2\/recommend\/homepage(?:\/|$)/i && ${response.status} == 200 then response.json.jq(`if (.data?|type)=="array" then .data |= map(select((type!="object") or (.adCard? != true))) else . end`)
 response if ${url} ~= /^https?:\/\/mop\.meituan\.com\/api\/entryModule\/startupPicture/i then response.body.mock("json", `{"status":1,"resourcesMap":{"startupPicArea":[]},"resource":{"startupPicArea":[]},"data":{"resourcesMap":{"startupPicArea":[]},"resource":{"startupPicArea":[]},"moduleExtMap":{"startupPicArea":{"dayShowTime":"1","imgShowInterval":"7200"},"globalFlag":{},"resourceTracking":{}}}}`, 200)
