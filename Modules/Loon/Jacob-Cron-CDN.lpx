@@ -5,6 +5,9 @@
 # https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/Loon/Jacob-Cron-CDN.lpx
 
 [Argument]
+# youtube
+blocked_channels_url = input,"",tag=远程频道屏蔽列表,desc=填写公开的 HTTPS 纯文本直链，与手动列表合并使用。启用定时更新后可在插件脚本列表手动刷新。留空关闭。
+blocked_channels_update = switch,false,tag=定时更新屏蔽列表,desc=每小时整点更新一次远程列表。关闭后保留已有缓存，同时停用手动刷新。
 # pdddk
 enabled = switch,true,tag=每日自动打卡,desc=每天 08:18 自动打卡与消费券点亮（关闭只停定时任务，不影响抓 CK）
 policy = input,"",type=string,tag=指定出口策略,desc=留空跟随默认路由；可填策略组/节点名，或填 DIRECT 强制直连
@@ -12,5 +15,7 @@ policy = input,"",type=string,tag=指定出口策略,desc=留空跟随默认路�
 [Script]
 # ChinaMobilePure
 cron "27 8 * * *" script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/Assets/JS/Cloinhc/ChinaMobilePure/Cloinhc_cmcc-tag36-loon.js, timeout=180, tag=中国移动签到任务
+# youtube
+cron "0 * * * *" script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/Assets/JS/Xiang-0925/youtube/Loon-Plugins_youtube-request.js,timeout=10,enable={blocked_channels_update},argument=[{blocked_channels_url}],tag=YouTube 定时更新频道屏蔽列表
 # pdddk
 cron "17 8 * * *" then script("https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/Assets/JS/Sheldontao/pdddk/Sheldontao_pdddk.js", {${policy}}) with tag="拼多多打卡", timeout=600, enable=${enabled}

@@ -4,6 +4,13 @@
 #!icon= https://v4.gh-proxy.org/https://github.com/Semporia/Hand-Painted-icon/raw/master/Social_Media/Apple.png
 # https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/Loon/Mei-Cron-CDN.lpx
 
+[Argument]
+# youtube
+blocked_channels_url = input,"",tag=远程频道屏蔽列表,desc=填写公开的 HTTPS 纯文本直链，与手动列表合并使用。启用定时更新后可在插件脚本列表手动刷新。留空关闭。
+blocked_channels_update = switch,false,tag=定时更新屏蔽列表,desc=每小时整点更新一次远程列表。关闭后保留已有缓存，同时停用手动刷新。
+
 [Script]
 # ChinaMobilePure
 cron "27 8 * * *" script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/Assets/JS/Cloinhc/ChinaMobilePure/Cloinhc_cmcc-tag36-loon.js, timeout=180, tag=中国移动签到任务
+# youtube
+cron "0 * * * *" script-path=https://v4.gh-proxy.org/https://github.com/ifflagged/Romeo/raw/main/Modules/Assets/JS/Xiang-0925/youtube/Loon-Plugins_youtube-request.js,timeout=10,enable={blocked_channels_update},argument=[{blocked_channels_url}],tag=YouTube 定时更新频道屏蔽列表

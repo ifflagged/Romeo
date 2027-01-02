@@ -1,11 +1,13 @@
 #!name=  Jacob-Cron
 #!desc= Cron Tasks For Jacob-Cron
 #!category= Jacob
-#!arguments= enabled:"", policy:""
+#!arguments= blocked_channels_url:"", blocked_channels_update:#, enabled:"", policy:""
 # https://github.com/ifflagged/Romeo/raw/main/Modules/Surge/Jacob-Cron.sgmodule
 
 [Script]
 # cmcc
 CMCC-Sign-Task = type=cron,cronexp="5 8 * * *",wake-system=true,timeout=180,script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/Assets/JS/Tag36/cmcc/Tag36_cmcc_sign.js
+# youtube
+{{{blocked_channels_update}}}YouTube 定时更新频道屏蔽列表 = type=cron, cronexp=0 * * * *, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/Assets/JS/Xiang-0925/youtube/Loon-Plugins_youtube-request.js, timeout=10, argument=blocked_channels_url="{{{blocked_channels_url}}}"
 # pdddk
 {{{enabled}}}拼多多打卡 = type=cron, cronexp="17 8 * * *" 8 * * *, script-path=https://github.com/ifflagged/Romeo/raw/main/Modules/JavaScript/Sheldontao/pdddk/Sheldontao_pdddk.js, timeout=600, argument=policy="{{{policy}}}"
