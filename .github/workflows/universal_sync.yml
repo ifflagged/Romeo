@@ -331,6 +331,8 @@ jobs:
             fi
           done
 
+          python3 "${LOGIC_DIR}/helpers/build_catalog.py"
+
       - name: Save Merged Assets to Juliet
         run: |
           git config --global user.name "${REPO_OWNER:-GitHub-Actions}"
@@ -339,6 +341,11 @@ jobs:
           git add -f Modules/Surge/*.* Modules/Loon/*.* Modules/Shadowrocket/*.* 2>/dev/null || true
           if ! git diff --staged --quiet; then
             git commit -m "Save merged module snapshots"
+          fi
+
+          git add -f Modules/Catalog.md Modules/Catalog.json 2>/dev/null || true
+          if ! git diff --staged --quiet; then
+            git commit -m "Update module catalog"
           fi
 
           git add -f .github/deprecated_tracker.json 2>/dev/null || true
