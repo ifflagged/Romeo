@@ -94,7 +94,7 @@ hide_king_chongwu = switch, true, tag = 首页-金刚区-隐藏宠物, desc = �
 hide_king_liren = switch, true, tag = 首页-金刚区-隐藏丽人美发, desc = 开启后隐藏首页金刚区「丽人美发」入口（默认隐藏，关闭恢复）
 # Meituan
 CleanBikeAds = switch,true,tag=[单车] 清理福利与下方广告,desc=清空骑车页回归用户福利卡、卖卡横幅与下方广平/引流广告，保留扫车找车与特惠购卡/调研有礼/福利领卡
-DisableSharkConfig = switch,true,tag=[加速] 关闭部分 Shark 通道,desc=改写外卖/单车/MSC 服务端 shark_switch/mmpRequestShark/disAbleXXShark 等开关（不动单车开锁推送与资料页 `/fetch`）
+DisableSharkConfig = switch,true,tag=[加速] 关闭部分 Shark 通道,desc=改写外卖/单车/MSC 服务端 shark_switch/mmpRequestShark/disAbleXXShark 等开关
 # LuckinCoffee
 homePromoCards = switch, true, false, tag=首页-中部促销三卡片, desc=隐藏首页中部领券、联名抽奖与周边促销卡片组
 luckincoffee_homeRecommend = switch, true, false, tag=首页-人气推荐, desc=隐藏首页「人气推荐」饮品推荐模块
@@ -920,8 +920,6 @@ DOMAIN-SUFFIX,wgo.mmstat.com,REJECT
 DOMAIN-SUFFIX,log.mmstat.com,REJECT
 DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT
 # Meituan
-URL-REGEX,^http:[/][/]103.37.155.60/fetch\?(?:[^&]*&)*dm=shark-mt\.meituan\.com(?:&|$),DIRECT
-URL-REGEX,^http:[/][/]103.37.155.60(?::[0-9]+)?(?:/|$),REJECT-NO-DROP
 DOMAIN,shark-mt.meituan.com,REJECT-NO-DROP
 DOMAIN,shark-default.meituan.com,REJECT-NO-DROP
 DOMAIN,shark-dp.meituan.com,REJECT-NO-DROP
@@ -959,6 +957,7 @@ IP-CIDR,101.50.8.64/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,103.63.160.64/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,103.63.160.69/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,103.37.155.77/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.37.155.60/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,111.230.0.200/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,139.9.47.231/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,121.37.4.167/32,REJECT-NO-DROP,no-resolve
@@ -967,10 +966,13 @@ IP-CIDR,106.55.217.56/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,103.37.152.224/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,119.29.48.215/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,42.193.128.160/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,101.50.8.60/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,103.63.160.60/32,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2405:1480:3000:303b::303b/128,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2405:1480:1000:3::1e/128,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2405:1480:1000:4::15/128,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2405:1480:3000:400b::400b/128,REJECT-NO-DROP,no-resolve
 # qunar_ad
 DOMAIN, qde.qunar.com, REJECT
 # LuckinCoffee
