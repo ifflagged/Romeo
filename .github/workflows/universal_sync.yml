@@ -331,7 +331,10 @@ jobs:
             fi
           done
 
+          pip install -q pypinyin >/dev/null 2>&1 || true
           python3 "${LOGIC_DIR}/helpers/build_catalog.py"
+          # 如需易读的多行缩进 JSON，改用下面这行：
+          # python3 "${LOGIC_DIR}/helpers/build_catalog.py" --pretty
 
       - name: Save Merged Assets to Juliet
         run: |
